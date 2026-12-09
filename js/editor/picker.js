@@ -1,7 +1,7 @@
 /* Eigene Farben (Farbrad) und freie Strichstärke (Schieberegler) */
 import { PW, INK, HL, HEX, CUSTOM_MAX, WIDTH_RANGE } from '../config.js';
 import { $ } from '../util.js';
-import { pref, savePref, clampWidth } from '../prefs.js';
+import { pref, savePref, clampWidth, inkTool } from '../prefs.js';
 import { toast } from '../ui.js';
 import { view } from './view.js';
 import { drawStroke } from './render.js';
@@ -149,7 +149,7 @@ function deleteColor() {
 
 /** Schieberegler für die Stärke des aktuellen Werkzeugs öffnen */
 export function openSize(anchor) {
-  const t = pref.tool;
+  const t = inkTool();
   const [min, max, step] = WIDTH_RANGE[t];
   const r = $('#wR');
   Object.assign(r, { min, max, step });
@@ -162,7 +162,7 @@ export function openSize(anchor) {
 /** Wert und Vorschau in der Grösse, wie der Strich auf der Seite erscheint */
 export function showSize() {
   if ($('#sizePop').hidden) return;
-  const t = pref.tool;
+  const t = inkTool();
   const w = pref.width[t];
   $('#wR').value = w;
   $('#wv').textContent = w.toLocaleString('de-CH');
@@ -233,7 +233,7 @@ export function initPicker() {
   $('#pkDel').onclick = deleteColor;
 
   $('#wR').oninput = (e) => {
-    pref.width[pref.tool] = clampWidth(pref.tool, e.target.value);
+    pref.width[inkTool()] = clampWidth(inkTool(), e.target.value);
     savePref();
     renderTools();
     showSize();

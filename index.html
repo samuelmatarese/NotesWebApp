@@ -24,6 +24,11 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
   <symbol id="i-slide" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-shape" viewBox="0 0 24 24"><path d="M3.5 20.5L10 9l6.5 11.5z"/><circle cx="16" cy="8" r="4.5"/></symbol>
+  <symbol id="i-sh-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+  <symbol id="i-sh-tri" viewBox="0 0 24 24"><path d="M12 5l8 14H4z"/></symbol>
+  <symbol id="i-sh-rect" viewBox="0 0 24 24"><rect x="4.5" y="6.5" width="15" height="11" rx="1"/></symbol>
+  <symbol id="i-sh-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8 4 20z"/><path d="M13.5 7.3l3.2 3.2"/></symbol>
@@ -65,6 +70,13 @@
         <button class="tool" data-tool="pen" aria-label="Stift"><svg class="i"><use href="#i-pen"/></svg></button>
         <button class="tool" data-tool="hl" aria-label="Marker"><svg class="i"><use href="#i-hl"/></svg></button>
         <button class="tool" data-tool="er" aria-label="Radierer"><svg class="i"><use href="#i-er"/></svg></button>
+        <button class="tool" data-tool="shape" aria-label="Formen"><svg class="i"><use href="#i-shape"/></svg></button>
+      </div>
+      <div class="grp" id="shapes" hidden>
+        <button class="tool" data-shape="line" aria-label="Gerade"><svg class="i"><use href="#i-sh-line"/></svg></button>
+        <button class="tool" data-shape="tri" aria-label="Dreieck"><svg class="i"><use href="#i-sh-tri"/></svg></button>
+        <button class="tool" data-shape="rect" aria-label="Viereck"><svg class="i"><use href="#i-sh-rect"/></svg></button>
+        <button class="tool" data-shape="circle" aria-label="Kreis"><svg class="i"><use href="#i-sh-circle"/></svg></button>
       </div>
       <div class="grp" id="cols"></div>
       <div class="grp" id="sizes"></div>
@@ -78,6 +90,7 @@
       <div class="ms"><span>Papier dieser Seite</span><div class="seg" id="tplSeg"></div></div>
       <div class="ms"><span>Zoom</span><div class="zm"><button id="zOut" aria-label="Verkleinern">−</button><output id="zv">100 %</output><button id="zIn" aria-label="Vergrössern">+</button></div></div>
       <label class="swi"><span>Mit Finger zeichnen</span><input type="checkbox" id="finger"></label>
+      <label class="swi"><span>Formen erkennen (am Ende kurz halten)</span><input type="checkbox" id="snap"></label>
       <hr>
       <button class="mi" id="mAdd">Seite danach einfügen</button>
       <button class="mi dan" id="mDel">Diese Seite löschen</button>
