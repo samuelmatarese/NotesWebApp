@@ -201,19 +201,20 @@ const pageRow = (bookId, p) => ({
 /**
  * Speichert die Angaben des Hefts und, wenn seine Seiten geladen sind, neue und geänderte Seiten
  * und neue Bilder; gelöschte Seiten werden entfernt. Was geschrieben wird, steht schon beim Aufruf
- * fest (die Seiten dürfen danach freigegeben werden).
+ * fest. `savedPages` gilt sofort (nicht erst nach dem Abschluss), damit ein zweites Speichern, das
+ * vor dem Abschluss beginnt, richtig rechnet. Liefert true, wenn alles gespeichert ist.
  */
 export function dbPut(b) {
-  if (state.noDB) return Promise.resolve();
+  if (state.noDB) return Promise.resolve(true);
   const meta = { id: b.id, title: b.title, color: b.color, tpl: b.tpl, updated: b.updated };
   let rows = [];
   let removed = [];
   let newImgs = [];
   let written = [];
-  let ids = null;
+  let prev = null;
   if (b.pages) {
-    const prev = savedPages.get(b.id) || new Set();
-    ids = b.pages.map((p) => p.id);
+    prev = savedPages.get(b.id) || new Set();
+    const ids = b.pages.map((p) => p.id);
     const now = new Set(ids);
     const all = allDirty && b === state.book;
     written = b.pages.filter((p) => all || dirtyPages.has(p) || !prev.has(p.id));
@@ -225,6 +226,7 @@ export function dbPut(b) {
     b.has = hasContent(b.pages);
     for (const p of written) dirtyPages.delete(p);
     if (b === state.book) allDirty = false;
+    savedPages.set(b.id, now);
   }
   meta.pageIds = b.pageIds || [];
   meta.has = !!b.has;
@@ -234,13 +236,19 @@ export function dbPut(b) {
     for (const id of removed) t.objectStore('pages').delete(id);
     t.objectStore('books').put(meta);
     return () => {
-      if (ids) savedPages.set(b.id, new Set(ids));
       for (const m of newImgs) savedImgs.add(m.id);
+      return true;
     };
   }).catch(() => {
-    // beim nächsten Speichern nochmals versuchen
-    for (const p of written) if (b.pages && b.pages.includes(p)) dirtyPages.add(p);
+    // beim nächsten Speichern nochmals versuchen: geschriebene Seiten wieder als geändert,
+    // und Seiten, die hätten gelöscht werden sollen, gelten weiter als gespeichert (→ erneut löschen)
+    if (prev) {
+      const cur = savedPages.get(b.id);
+      if (cur) for (const id of prev) cur.add(id);
+      for (const p of written) if (b.pages && b.pages.includes(p)) dirtyPages.add(p);
+    }
     toast('Speichern fehlgeschlagen');
+    return false;
   });
 }
 
@@ -274,11 +282,11 @@ export function dirty(p) {
   saveT = setTimeout(flush, SAVE_DELAY);
 }
 
-/** Speichert sofort. */
+/** Speichert sofort. Liefert true, wenn alles gespeichert ist. */
 export function flush() {
   clearTimeout(saveT);
   saveT = 0;
-  if (state.book) dbPut(state.book);
+  return state.book ? dbPut(state.book) : Promise.resolve(true);
 }
 
 export function initStore() {

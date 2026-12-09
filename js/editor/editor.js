@@ -62,10 +62,11 @@ export async function openBook(id) {
 }
 
 function closeBook() {
-  flush();
   const book = state.book;
+  // Seiten erst freigeben, wenn sie sicher gespeichert sind; sonst bleiben sie im Speicher
+  // und werden beim nächsten Öffnen erneut gespeichert
+  flush().then((ok) => ok && release(book));
   state.book = null;
-  release(book); // Seiten sind gespeichert (dbPut hat sie schon übernommen)
   io.disconnect();
   inner.innerHTML = '';
   view.pageEls = [];

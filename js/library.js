@@ -177,14 +177,12 @@ async function importBackup(e) {
       })) === 'ok';
   for (const b of added) {
     state.books.push(b);
-    await dbPut(b);
-    release(b);
+    if (await dbPut(b)) release(b);
   }
   if (replace)
     for (const [loc, b] of newer) {
       state.books[state.books.indexOf(loc)] = b;
-      await dbPut(b); // entfernt auch die Seiten der alten Version
-      release(b);
+      if (await dbPut(b)) release(b); // entfernt auch die Seiten der alten Version
     }
   // Was aus einer Gesamtsicherung stammt, ist gesichert
   if (r.all && r.at > getBak().at) setBak({ at: Math.min(r.at, Date.now()) });
