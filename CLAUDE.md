@@ -13,7 +13,7 @@
   - `css/`: `fonts.css`, `base.css`, `library.css`, `editor.css`, `dialog.css`
   - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`, `vendor/` (siehe «Offline / PWA»)
   - `js/`: `main.js` (Einstieg), `config.js` (Konstanten), `util.js`, `prefs.js`, `store.js` (IndexedDB + Zustand `state.books`/`state.book`, `dirty()`/`flush()`), `model.js` (Heft anlegen, Sicherung lesen/schreiben), `ui.js` (`toast()`, `dialog()`), `files.js` (Downloads, jsPDF), `library.js`
-  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `picker.js` (Farbrad für eigene Farben, Schieberegler für die Stärke), `shapes.js` (Formen erzeugen und erkennen), `export.js`
+  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `picker.js` (Farbrad für eigene Farben, Schieberegler für die Stärke), `shapes.js` (Formen erzeugen und erkennen), `export.js`, `pdf.js` (Vektor-Export)
 - Jedes Modul mit Event-Listenern exportiert eine `initX()`-Funktion, die `main.js` aufruft. Zwischen den Editor-Modulen gibt es zirkuläre Importe; das ist in Ordnung, solange auf oberster Ebene eines Moduls keine Funktionen anderer Module aufgerufen werden.
 - ES-Module laden nicht über `file://`. Lokal mit `python3 -m http.server` testen.
 - `.nojekyll` verhindert, dass GitHub Pages Jekyll anwendet.
@@ -55,6 +55,7 @@
 - **Formen** (`shapes.js`) sind gewöhnliche Stiftstriche (`t: 'pen'`, gleichmässiger Druck 0.5), das Datenmodell bleibt gleich. Damit Ecken trotz Glättung spitz bleiben, steht jeder Eckpunkt doppelt in `pts`; Kanten und Bögen haben alle 6 Einheiten einen Stützpunkt.
   - Formen-Werkzeug (`pref.tool === 'shape'`, Farbe und Stärke des Stifts über `inkTool()`): Gerade von Start bis Ende (rastet auf 45°-Schritte ein, wenn < 4° daneben), Dreieck, Viereck und Ellipse im aufgezogenen Rechteck (fast quadratisch → Kreis). Nur Antippen zeichnet nichts.
   - Erkennen (`recognize()`): Steht Stift oder Marker am Ende eines Strichs `SHAPE_HOLD_MS` (600 ms) still (Toleranz `SHAPE_HOLD_TOL` px), wird der Strich zur Geraden, zum Dreieck, Viereck (fast achsparallel → exaktes Rechteck) oder zur Ellipse, sonst bleibt er. Abschaltbar im Menü («Formen erkennen»).
+- **PDF-Export als Vektorgrafik** (`pdf.js`): `paint()` aus render.js zeichnet in `PdfCtx`, das den benutzten Teil der Canvas-API (Pfade, Quadratkurven → kubisch, ganze Kreise, Farben `#rrggbb`, `globalAlpha`) in jsPDF-Befehle übersetzt. Stiftstriche liefern ihren Umriss über `penOutline()` (dieselbe Form wie auf dem Bildschirm) an `fillOutline()`. jsPDF kennt keinen Mischmodus «multiply»: Marker kommen mit Deckkraft 0.38, was unter der Tinte auf weissem Papier gleich aussieht. Zeichnet render.js künftig mit weiteren Canvas-Funktionen, muss `PdfCtx` sie auch können.
 - Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment, mit der maximalen gezeichneten Strichbreite).
 - Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
@@ -62,7 +63,7 @@
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug mit eigener Leiste darunter, Erkennung beim Stillhalten), 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 

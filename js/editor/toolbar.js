@@ -64,11 +64,6 @@ export function initToolbar() {
     const b = e.target.closest('button');
     if (!b) return;
     const t = inkTool();
-    if (b.dataset.shape) {
-      pref.shape = b.dataset.shape;
-      savePref();
-      return renderTools();
-    }
     if (b.dataset.add !== undefined) return openColor(b, t, -1);
     if (b.dataset.wid !== undefined) return $('#sizePop').hidden ? openSize(b) : closeMenu();
     // eine eigene Farbe, die schon gewählt ist, nochmals antippen: ändern oder löschen
@@ -83,6 +78,14 @@ export function initToolbar() {
     savePref();
     renderTools();
     showSize();
+  });
+
+  $('#shapes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-shape]');
+    if (!b) return;
+    pref.shape = b.dataset.shape;
+    savePref();
+    renderTools();
   });
 
   $('#tplSeg').onclick = (e) => {
