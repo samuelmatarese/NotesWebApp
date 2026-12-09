@@ -34,6 +34,13 @@ export const SHAPE_HOLD_MS = 600;
 /** … und sich dabei höchstens so weit bewegt (Bildschirm-Pixel) */
 export const SHAPE_HOLD_TOL = 4;
 
+/** Bilder: längste Seite wird beim Einfügen auf so viele Pixel verkleinert und als JPEG gespeichert */
+export const IMG_MAX_PX = 1600;
+export const IMG_QUALITY = 0.85;
+/** Neue Bilder höchstens so breit bzw. hoch (Anteil der Seite); kleinste Grösse beim Verkleinern (Seiteneinheiten) */
+export const IMG_FIT = 0.6;
+export const IMG_MIN = 40;
+
 /** Höchstens so viele eigene Farben pro Werkzeug (die älteste fällt weg) */
 export const CUSTOM_MAX = 6;
 

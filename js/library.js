@@ -52,7 +52,7 @@ function renderHint() {
   const now = Date.now();
   const changed = at
     ? state.books.some((b) => b.updated > at)
-    : state.books.some((b) => b.pages.some((p) => p.strokes.length));
+    : state.books.some((b) => b.pages.some((p) => p.strokes.length || (p.imgs && p.imgs.length)));
   const due = changed && now - at > BACKUP_EVERY_DAYS * DAY && now >= snooze;
   const h = $('#bakHint');
   h.hidden = !due;

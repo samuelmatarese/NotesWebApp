@@ -5,14 +5,15 @@ import { toast } from '../ui.js';
 import { saveFile, loadJsPdf } from '../files.js';
 import { toBackup } from '../model.js';
 import { view } from './view.js';
-import { renderTo } from './render.js';
+import { renderTo, loadImgs } from './render.js';
 import { closeMenu } from './toolbar.js';
 import { pdfPage } from './pdf.js';
 
-function exportPng() {
+async function exportPng() {
   closeMenu();
   const { book } = state;
   const n = view.cur;
+  await loadImgs([book.pages[n]]);
   renderTo(book.pages[n], 2000).toBlob((b) => b && saveFile(`${fname(book.title)} Seite ${n + 1}.png`, b), 'image/png');
 }
 

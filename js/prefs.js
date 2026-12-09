@@ -31,7 +31,7 @@ export function clampWidth(t, w) {
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   if (saved && typeof saved === 'object') {
-    if (['pen', 'hl', 'er', 'shape'].includes(saved.tool)) pref.tool = saved.tool;
+    if (['pen', 'hl', 'er', 'shape', 'img'].includes(saved.tool)) pref.tool = saved.tool;
     if (SHAPES.includes(saved.shape)) pref.shape = saved.shape;
     if (typeof saved.snap === 'boolean') pref.snap = saved.snap;
     if (typeof saved.finger === 'boolean') pref.finger = saved.finger;

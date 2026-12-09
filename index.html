@@ -29,6 +29,8 @@
   <symbol id="i-sh-tri" viewBox="0 0 24 24"><path d="M12 5l8 14H4z"/></symbol>
   <symbol id="i-sh-rect" viewBox="0 0 24 24"><rect x="4.5" y="6.5" width="15" height="11" rx="1"/></symbol>
   <symbol id="i-sh-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8 4 20z"/><path d="M13.5 7.3l3.2 3.2"/></symbol>
@@ -72,6 +74,7 @@
         <button class="tool" data-tool="hl" aria-label="Marker"><svg class="i"><use href="#i-hl"/></svg></button>
         <button class="tool" data-tool="er" aria-label="Radierer"><svg class="i"><use href="#i-er"/></svg></button>
         <button class="tool" data-tool="shape" aria-label="Formen"><svg class="i"><use href="#i-shape"/></svg></button>
+        <button class="tool" data-tool="img" aria-label="Bild"><svg class="i"><use href="#i-img"/></svg></button>
       </div>
       <div class="tr">
         <button class="tool" id="undoBtn" aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg></button>
@@ -87,6 +90,10 @@
           <button class="tool" data-shape="tri" aria-label="Dreieck"><svg class="i"><use href="#i-sh-tri"/></svg></button>
           <button class="tool" data-shape="rect" aria-label="Viereck"><svg class="i"><use href="#i-sh-rect"/></svg></button>
           <button class="tool" data-shape="circle" aria-label="Kreis"><svg class="i"><use href="#i-sh-circle"/></svg></button>
+        </div>
+        <div class="grp" id="imgs" hidden>
+          <button class="tbtn" id="imgAdd"><svg class="i"><use href="#i-plus"/></svg>Bild einfügen</button>
+          <button class="tbtn" id="imgDel" disabled><svg class="i"><use href="#i-trash"/></svg>Löschen</button>
         </div>
         <div class="grp" id="cols"></div>
         <div class="grp" id="sizes"></div>
@@ -118,6 +125,7 @@
       <canvas id="wPrev"></canvas>
     </div>
   </div>
+  <input type="file" id="imgIn" accept="image/*" multiple hidden>
   <div id="sc"><div class="inner" id="inner"></div></div>
   <div class="ind" id="ind">
     <button id="prevPg" aria-label="Vorherige Seite"><svg class="i"><use href="#i-back"/></svg></button>

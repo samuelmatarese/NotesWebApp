@@ -3,7 +3,7 @@
  * Statt jede Seite als Bild einzubetten (unscharf beim Zoomen), zeichnet `paint()` aus render.js
  * direkt in ein PDF. PdfCtx bildet dafür den kleinen Teil der Canvas-API nach, den render.js
  * braucht (Pfade, Linien, Kreise, Farben, Deckkraft), und übersetzt ihn in jsPDF-Befehle.
- * Stiftstriche kommen als fertiger Umriss über `fillOutline()`.
+ * Stiftstriche kommen als fertiger Umriss über `fillOutline()`, Bilder über `addImg()` (eingebettet wie gespeichert).
  *
  * Marker zeichnet die App mit «multiply». PDF-Deckkraft gibt es in jsPDF, Mischmodi nicht. Da Marker
  * immer unter der Tinte liegen, sieht normale Deckkraft auf weissem Papier gleich aus.
@@ -127,6 +127,15 @@ class PdfCtx {
     doc.setFillColor(...rgb(this.fillStyle));
     if (this.emitPath()) doc.fill();
     for (const o of this.ops) if (o[0] === 'o') doc.circle(o[1] * k, o[2] * k, o[3] * k, 'F');
+  }
+
+  /** Bild (data-URL, JPEG oder PNG); gleiche Bilder bettet jsPDF dank der ID nur einmal ein */
+  addImg(im) {
+    const k = this.k;
+    this.globalAlpha = 1;
+    this.setAlpha();
+    const fmt = im.src.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+    this.doc.addImage(im.src, fmt, im.x * k, im.y * k, im.w * k, im.h * k, im.id);
   }
 
   /** Stiftstrich: Umriss-Polygon und Kreise aus render.js#penOutline */

@@ -61,6 +61,17 @@
 .pop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .mi{display:block;width:100%;text-align:left;min-height:44px;padding:0 8px;border-radius:10px;font-size:15px}
 .mi:active{background:var(--soft)}.mi.dan{color:#d33a2c}
+/* Bild-Werkzeug: Knöpfe mit Text in Zeile 2, Auswahlrahmen mit Ecken zum Ziehen */
+.tbtn{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:600;color:var(--ink)}
+.tbtn:active{background:var(--soft)}
+.tbtn:disabled{opacity:.35}
+.isel{position:absolute;outline:2px solid #2f5bea;outline-offset:0;touch-action:none;cursor:move;z-index:1}
+.isel img{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.isel.drag img{display:block}
+.isel i{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;touch-action:none}
+.isel i::after{content:"";position:absolute;left:13px;top:13px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #2f5bea;box-shadow:0 1px 3px rgb(0 0 0/.3)}
+.isel [data-h=nw]{left:0;top:0;cursor:nwse-resize}.isel [data-h=ne]{left:100%;top:0;cursor:nesw-resize}
+.isel [data-h=sw]{left:0;top:100%;cursor:nesw-resize}.isel [data-h=se]{left:100%;top:100%;cursor:nwse-resize}
 /* Eigene Farbe (Farbrad) und Stärke (Schieberegler) */
 .sw.add{color:var(--mute)}.sw.add::after{display:none}.sw.add .i{width:20px;height:20px}
 .sz .i{width:20px;height:20px;color:var(--mute)}.sz.on .i{color:var(--acc)}

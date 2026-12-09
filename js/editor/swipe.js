@@ -3,7 +3,7 @@
  * Gilt, solange die Seite nicht breiter als der Bildschirm ist (#sc.paged). Die Seite folgt dem
  * Finger; gewechselt wird erst ab SWIPE_DIST der Breite oder bei einem schnellen Wisch. Vertikale
  * Bewegungen bleiben dem Browser überlassen (Scrollen innerhalb einer hohen Seite).
- * Ausgenommen: Apple Pencil, «Mit Finger zeichnen», Zwei-Finger-Gesten (Pinch-Zoom).
+ * Ausgenommen: Apple Pencil, «Mit Finger zeichnen», Zwei-Finger-Gesten (Pinch-Zoom), Bilder im Bild-Werkzeug.
  */
 import { SWIPE_DIST, SWIPE_FLICK_V, SWIPE_FLICK_MIN } from '../config.js';
 import { pref } from '../prefs.js';
@@ -11,6 +11,7 @@ import { state } from '../store.js';
 import { sc, view } from './view.js';
 import { pageLeft } from './editor.js';
 import { goTo, slotAt } from './pages.js';
+import { grabs } from './images.js';
 
 let g = null; // laufende Geste: { id, x0, y0, left0, dir, hist: [[t, x], …] }
 
@@ -26,7 +27,8 @@ function onStart(e) {
     return;
   }
   const t = e.changedTouches[0];
-  if (t.touchType === 'stylus') return;
+  // Pencil schreibt; im Bild-Werkzeug verschiebt der Finger ein Bild
+  if (t.touchType === 'stylus' || grabs(e.target, t.clientX, t.clientY)) return;
   g = { id: t.identifier, x0: t.clientX, y0: t.clientY, left0: sc.scrollLeft, dir: null, hist: [] };
 }
 

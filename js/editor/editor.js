@@ -6,7 +6,8 @@ import { state, dirty, flush } from '../store.js';
 import { dialog } from '../ui.js';
 import { renderLib } from '../library.js';
 import { sc, inner, view } from './view.js';
-import { drawPage, clearPathCache } from './render.js';
+import { drawPage, clearCaches, dropImgs } from './render.js';
+import { placeSel, clearSel } from './images.js';
 import { resetHistory } from './history.js';
 import { addPage, updCur } from './pages.js';
 import { renderTools, closeMenu } from './toolbar.js';
@@ -22,6 +23,7 @@ const io = new IntersectionObserver(
       else {
         d._c.width = 0;
         d._c.height = 0;
+        dropImgs(d._p);
       }
     }
   },
@@ -52,7 +54,8 @@ function closeBook() {
   io.disconnect();
   inner.innerHTML = '';
   view.pageEls = [];
-  clearPathCache();
+  clearSel();
+  clearCaches();
   $('#ed').hidden = true;
   $('#lib').hidden = false;
   renderLib();
@@ -95,6 +98,7 @@ export function buildPages() {
   view.addSlot.appendChild(add);
   layout();
   view.pageEls.forEach((d) => io.observe(d));
+  placeSel(); // Auswahlrahmen eines Bildes wieder anbringen
 }
 
 /** scrollLeft, bei dem Seite `i` mittig steht */

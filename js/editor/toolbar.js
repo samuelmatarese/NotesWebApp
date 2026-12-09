@@ -10,6 +10,7 @@ import { push } from './history.js';
 import { layout } from './editor.js';
 import { addPage, delPage } from './pages.js';
 import { openColor, openSize, showSize } from './picker.js';
+import { placeSel, hasSel, deleteSel } from './images.js';
 
 /** Schliesst das Menü (⋯) und die Popover für Farbe und Stärke */
 export const closeMenu = () => {
@@ -21,6 +22,16 @@ export function renderTools() {
   const shp = $('#shapes');
   shp.hidden = pref.tool !== 'shape';
   shp.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === pref.shape));
+  // Bild-Werkzeug: Einfügen und Löschen statt Farben und Stärke
+  const img = pref.tool === 'img';
+  $('#imgs').hidden = !img;
+  $('#imgDel').disabled = !hasSel();
+  $('#sizes').hidden = img;
+  placeSel();
+  if (img) {
+    $('#cols').hidden = true;
+    return;
+  }
   const t = inkTool();
   const pal = t === 'hl' ? HL : INK;
   $('#cols').hidden = t === 'er';
@@ -81,6 +92,12 @@ export function initToolbar() {
   };
   // Zeile 1 (Werkzeuge) und Zeile 2 (Farben, Stärke)
   for (const el of document.querySelectorAll('.tools')) el.addEventListener('click', onToolClick);
+
+  $('#imgAdd').onclick = () => {
+    closeMenu();
+    $('#imgIn').click();
+  };
+  $('#imgDel').onclick = deleteSel;
 
   $('#shapes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-shape]');
