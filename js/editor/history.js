@@ -13,8 +13,7 @@ import { state, dirty } from '../store.js';
 import { dialogOpen } from '../ui.js';
 import { view } from './view.js';
 import { refresh } from './render.js';
-import { buildPages } from './editor.js';
-import { updCur } from './pages.js';
+import { showPage } from './pages.js';
 import { renderTpl } from './toolbar.js';
 
 let undo = [];
@@ -62,8 +61,7 @@ function apply(op, back) {
     const ins = (op.k === 'addpg') !== back;
     if (ins) P.splice(op.i, 0, op.pg);
     else P.splice(op.i, 1);
-    buildPages();
-    updCur();
+    showPage(op.i); // die betroffene Seite zeigen (bzw. die, die jetzt an ihrer Stelle steht)
   }
   dirty();
 }

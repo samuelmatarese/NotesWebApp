@@ -21,6 +21,17 @@ export function updCur() {
   renderTpl();
 }
 
+/**
+ * Zeigt nach dem Neuaufbau (Einfügen, Löschen, Rückgängig) Seite `i` von ihrem Anfang an.
+ */
+export function showPage(i) {
+  view.cur = Math.max(0, Math.min(i, state.book.pages.length - 1));
+  view.shown = view.cur;
+  buildPages();
+  sc.scrollTop = 0;
+  updCur();
+}
+
 /** Blättert zu Seite `i`. */
 export function goTo(i, smooth = true) {
   const n = state.book.pages.length;
@@ -59,9 +70,8 @@ export async function delPage() {
   const pg = book.pages[i];
   book.pages.splice(i, 1);
   push({ k: 'delpg', i, pg });
-  buildPages();
+  showPage(i);
   dirty();
-  updCur();
 }
 
 export function initPages() {
@@ -80,7 +90,9 @@ export function initPages() {
       settleT = setTimeout(() => {
         if (!state.book || view.drawing || view.cur === view.shown) return;
         view.shown = view.cur;
-        if (sc.scrollTop) sc.scrollTo({ top: 0, behavior: 'smooth' });
+        // sofort, nicht weich: sonst verschiebt sich die Seite, wenn man gleich zu schreiben beginnt.
+        // Nur setzen, wenn nötig – jede Zuweisung bricht eine laufende Scroll-Animation ab.
+        if (sc.scrollTop) sc.scrollTop = 0;
       }, 200);
     },
     { passive: true },
