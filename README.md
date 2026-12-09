@@ -58,6 +58,13 @@ Dann http://localhost:8000 öffnen. Prüfen wie in der Pipeline:
 node scripts/check.mjs
 ```
 
+## Sicherung
+
+Die Hefte liegen nur im Browser auf dem Gerät. «Alle sichern» in der Bibliothek erstellt eine Datei mit
+allen Heften und öffnet das Teilen-Menü (auf dem iPad z. B. «In Dateien sichern» → iCloud Drive). Wurde
+länger als 7 Tage nicht gesichert und seither etwas geändert, erinnert die Bibliothek daran.
+«Sicherung laden» stellt einzelne Hefte oder alle wieder her, ohne Hefte doppelt anzulegen.
+
 ## Offline
 
 Beim ersten Öffnen mit Internet lädt der Service Worker alle Dateien der App aufs Gerät.

@@ -1,9 +1,10 @@
 /* Bibliothek: Hefte anzeigen, anlegen, umbenennen, löschen, Sicherung laden */
-import { COVERS, TPL } from './config.js';
+import { COVERS, TPL, BACKUP_EVERY_DAYS, BACKUP_SNOOZE_DAYS } from './config.js';
 import { $, esc, fmtDate, pages } from './util.js';
-import { state, dbPut, dbDel } from './store.js';
+import { state, dbPut, dbDel, flush } from './store.js';
 import { dialog, toast } from './ui.js';
-import { makeBook, fromBackup } from './model.js';
+import { makeBook, readBackup, toBackupAll } from './model.js';
+import { shareFile } from './files.js';
 import { openBook } from './editor/editor.js';
 
 export function renderLib() {
@@ -19,7 +20,60 @@ export function renderLib() {
       .join('');
   if (state.noDB)
     $('#libNote').textContent =
-      'Speichern ist in diesem Browser nicht verfügbar: Hefte gehen beim Schliessen verloren. Nutze die Sicherung im Heft unter ⋯.';
+      'Speichern ist in diesem Browser nicht verfügbar: Hefte gehen beim Schliessen verloren. Sichere sie mit «Alle sichern».';
+  renderHint();
+}
+
+/* ---------- Gesamtsicherung und Erinnerung ---------- */
+
+const BAK_KEY = 'hefte-backup';
+const DAY = 864e5;
+const hefte = (n) => `${n} Heft${n === 1 ? '' : 'e'}`;
+
+/** { at: Zeitpunkt der letzten Gesamtsicherung, snooze: Erinnerung erst ab diesem Zeitpunkt } */
+function getBak() {
+  try {
+    const j = JSON.parse(localStorage.getItem(BAK_KEY) || '{}');
+    return { at: +j.at || 0, snooze: +j.snooze || 0 };
+  } catch {
+    return { at: 0, snooze: 0 };
+  }
+}
+
+function setBak(v) {
+  try {
+    localStorage.setItem(BAK_KEY, JSON.stringify({ ...getBak(), ...v }));
+  } catch {}
+}
+
+/** Hinweis «Sicherung fällig»: Änderungen seit der letzten Sicherung und diese länger als BACKUP_EVERY_DAYS her */
+function renderHint() {
+  const { at, snooze } = getBak();
+  const now = Date.now();
+  const changed = at
+    ? state.books.some((b) => b.updated > at)
+    : state.books.some((b) => b.pages.some((p) => p.strokes.length));
+  const due = changed && now - at > BACKUP_EVERY_DAYS * DAY && now >= snooze && !state.noDB;
+  const h = $('#bakHint');
+  h.hidden = !due;
+  if (!due) return;
+  const d = Math.floor((now - at) / DAY);
+  $('#bakTxt').textContent = at
+    ? `Letzte Sicherung vor ${d} Tagen. Seither hast du Hefte geändert.`
+    : 'Deine Hefte sind noch nicht gesichert.';
+}
+
+/** Alle Hefte als eine Datei sichern (Teilen-Menü oder Download) */
+async function backupAll() {
+  if (!state.books.length) return toast('Noch keine Hefte zum Sichern');
+  flush();
+  const d = new Date();
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  const file = new File([toBackupAll(state.books)], `Hefte-Sicherung ${day}.json`, { type: 'application/json' });
+  if (!(await shareFile(file))) return;
+  setBak({ at: Date.now(), snooze: 0 });
+  toast('Gesichert: ' + hefte(state.books.length));
+  renderHint();
 }
 
 async function newBook() {
@@ -83,15 +137,52 @@ async function importBackup(e) {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f) return;
+  let r;
   try {
-    const b = fromBackup(await f.text());
+    r = readBackup(await f.text());
+  } catch {
+    return toast('Diese Datei ist keine gültige Heft-Sicherung');
+  }
+  // Hefte aus einer Gesamtsicherung behalten ihre ID: vorhandene nicht doppelt anlegen
+  const added = [];
+  const newer = [];
+  let same = 0;
+  for (const b of r.books) {
+    const loc = state.books.find((x) => x.id === b.id);
+    if (!loc) added.push(b);
+    else if (loc.updated >= b.updated) same++;
+    else newer.push([loc, b]);
+  }
+  let replace = false;
+  if (newer.length)
+    replace =
+      (await dialog({
+        title: 'Neuere Version in der Sicherung',
+        html: `<p>${newer.length === 1 ? `«${esc(newer[0][1].title)}» ist` : `${hefte(newer.length)} sind`} in der Sicherung neuer als hier auf dem Gerät. Durch die Version aus der Sicherung ersetzen?</p>`,
+        buttons: [
+          { v: 'keep', t: 'Behalten' },
+          { v: 'ok', t: 'Ersetzen', pri: true },
+        ],
+      })) === 'ok';
+  for (const b of added) {
     state.books.push(b);
     await dbPut(b);
-    renderLib();
-    toast('Geladen: ' + b.title);
-  } catch {
-    toast('Diese Datei ist keine gültige Heft-Sicherung');
   }
+  if (replace)
+    for (const [loc, b] of newer) {
+      state.books[state.books.indexOf(loc)] = b;
+      await dbPut(b);
+    }
+  // Was aus einer Gesamtsicherung stammt, ist gesichert
+  if (r.all && r.at > getBak().at) setBak({ at: Math.min(r.at, Date.now()) });
+  renderLib();
+  if (!r.all) return toast('Geladen: ' + r.books[0].title);
+  const msg = [];
+  if (added.length) msg.push(hefte(added.length) + ' geladen');
+  if (replace && newer.length) msg.push(newer.length + ' ersetzt');
+  const kept = same + (replace ? 0 : newer.length);
+  if (kept) msg.push(kept + ' schon vorhanden');
+  toast(msg.join(', ') || 'Nichts zu laden');
 }
 
 export function initLibrary() {
@@ -105,4 +196,10 @@ export function initLibrary() {
   $('#newBtn').onclick = newBook;
   $('#impBtn').onclick = () => $('#impFile').click();
   $('#impFile').onchange = importBackup;
+  $('#bakBtn').onclick = backupAll;
+  $('#bakNow').onclick = backupAll;
+  $('#bakLater').onclick = () => {
+    setBak({ snooze: Date.now() + BACKUP_SNOOZE_DAYS * DAY });
+    renderHint();
+  };
 }

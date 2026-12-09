@@ -37,7 +37,10 @@
                strokes: [ { t: 'pen'|'hl', c: '#rrggbb', w: Zahl, pts: [x,y,druck, x,y,druck, …] } ] } ] }
   ```
 - Seitenkoordinaten sind **normalisiert auf 1000 × 1414** (A4-Verhältnis, `PW`/`PH`) und hängen damit nicht von der Bildschirmgrösse ab.
-- Sicherungsformat (.json): `{ app: 'hefte', v: 1, book }`. Beim Import wird alles validiert und bereinigt, und das Heft bekommt eine neue ID.
+- Sicherungsformate (.json), beide werden von `readBackup()` in `model.js` gelesen, alles wird validiert und bereinigt:
+  - Einzelnes Heft (⋯ → «Sicherung speichern»): `{ app: 'hefte', v: 1, book }`. Beim Import bekommt das Heft eine neue ID (also eine Kopie).
+  - Alle Hefte («Alle sichern» in der Bibliothek): `{ app: 'hefte', v: 1, at, books: [ … ] }`. Die Hefte behalten ID und `updated`. Beim Import wird ein vorhandenes Heft nicht doppelt angelegt; ist die Version in der Sicherung neuer, fragt die App einmal «Ersetzen» oder «Behalten».
+- «Alle sichern» öffnet das Teilen-Menü (`shareFile()` in `files.js`, auf dem iPad «In Dateien sichern» → iCloud Drive), ohne Teilen-Menü wird heruntergeladen. Schreiben ohne Zutun des Nutzers ist einer Web-App auf dem iPad nicht möglich. `localStorage` `hefte-backup` = `{ at, snooze }`: Zeitpunkt der letzten Gesamtsicherung und bis wann «Später» die Erinnerung vertagt. Die Bibliothek zeigt einen Hinweis, wenn seit der letzten Sicherung Hefte geändert wurden und sie länger als `BACKUP_EVERY_DAYS` (7) her ist.
 - **Wichtig:** Ändert sich das Datenmodell, müssen bestehende Hefte und Sicherungen weiter laden. Also Felder migrieren und keine Keys umbenennen.
 
 ## Wichtige Umsetzungsdetails
@@ -56,7 +59,7 @@
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, JSON-Import.
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 
