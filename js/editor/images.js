@@ -2,13 +2,13 @@
  * Grösse ändern, löschen. Alles im Werkzeug «Bild» (pref.tool === 'img').
  *
  * Ein Bild ist { id, src: data-URL (JPEG), x, y, w, h } in Seitenkoordinaten und liegt in `page.imgs`
- * unter Marker und Tinte. Beim Einfügen wird es auf IMG_MAX_PX verkleinert, damit Hefte klein bleiben.
+ * unter Marker und Tinte. Beim Einfügen wird es zu JPEG und höchstens A4 bei IMG_DPI, damit Hefte klein bleiben.
  *
  * Ausgewählt ist höchstens ein Bild (`sel`). Sein Rahmen (.isel) ist ein DOM-Element in der Seite,
  * positioniert in Prozent, damit er Zoom und Layout ohne Zutun folgt. Beim Verschieben fehlt das
  * Bild in der Seiten-Canvas, stattdessen zeigt der Rahmen es als <img> (kein Neuzeichnen pro Bewegung).
  */
-import { PW, PH, IMG_MAX_PX, IMG_QUALITY, IMG_FIT, IMG_MIN } from '../config.js';
+import { PW, PH, IMG_DPI, IMG_QUALITY, IMG_FIT, IMG_MIN } from '../config.js';
 import { $, uid } from '../util.js';
 import { pref, savePref } from '../prefs.js';
 import { state, dirty } from '../store.js';
@@ -190,7 +190,10 @@ async function prepare(file) {
     const iw = el.naturalWidth;
     const ih = el.naturalHeight;
     if (!iw || !ih) throw new Error('leer');
-    const s = Math.min(1, IMG_MAX_PX / Math.max(iw, ih));
+    // nie grösser als die Seite (A4 hoch) bei IMG_DPI: breiter bzw. höher kann es dort nicht werden
+    const maxW = (210 / 25.4) * IMG_DPI;
+    const maxH = (297 / 25.4) * IMG_DPI;
+    const s = Math.min(1, maxW / iw, maxH / ih);
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(iw * s));
     c.height = Math.max(1, Math.round(ih * s));
