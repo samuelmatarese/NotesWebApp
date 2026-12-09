@@ -21,11 +21,14 @@ export const makeBook = (title, color, tpl) => ({
   pages: [makePage(tpl)],
 });
 
-/** Sicherungsformat (.json) */
-export const toBackup = (book) => JSON.stringify({ app: 'hefte', v: 1, book });
+/** Heft im Sicherungsformat (mit geladenen Seiten, ohne interne Felder wie pageIds) */
+const full = (b) => ({ id: b.id, title: b.title, color: b.color, tpl: b.tpl, updated: b.updated, pages: b.pages });
 
-/** Gesamtsicherung aller Hefte; `at` = Zeitpunkt der Sicherung */
-export const toBackupAll = (books) => JSON.stringify({ app: 'hefte', v: 1, at: Date.now(), books });
+/** Sicherungsformat (.json) */
+export const toBackup = (book) => JSON.stringify({ app: 'hefte', v: 1, book: full(book) });
+
+/** Gesamtsicherung aller Hefte (Seiten müssen geladen sein); `at` = Zeitpunkt der Sicherung */
+export const toBackupAll = (books) => JSON.stringify({ app: 'hefte', v: 1, at: Date.now(), books: books.map(full) });
 
 const num = (x) => typeof x === 'number' && isFinite(x);
 

@@ -120,7 +120,7 @@ export function initToolbar() {
     push(op);
     refresh(p);
     renderTpl();
-    dirty();
+    dirty(p);
   };
 
   $('#moreBtn').onclick = (e) => {

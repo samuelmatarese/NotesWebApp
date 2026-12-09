@@ -79,7 +79,8 @@ function apply(op, back) {
     else P.splice(op.i, 1);
     showPage(op.i); // die betroffene Seite zeigen (bzw. die, die jetzt an ihrer Stelle steht)
   }
-  dirty();
+  // Seiten einfügen/löschen ändert nur die Reihenfolge (neue Seiten speichert dbPut ohnehin)
+  dirty(op.p || null);
 }
 
 function doUndo() {

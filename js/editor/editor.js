@@ -2,8 +2,8 @@
 import { PW, PH, ZOOMS, FIT_MIN } from '../config.js';
 import { $, esc } from '../util.js';
 import { pref } from '../prefs.js';
-import { state, dirty, flush } from '../store.js';
-import { dialog } from '../ui.js';
+import { state, dirty, flush, loadPages, release } from '../store.js';
+import { dialog, toast } from '../ui.js';
 import { renderLib } from '../library.js';
 import { sc, inner, view } from './view.js';
 import { drawPage, clearCaches, dropImgs } from './render.js';
@@ -30,9 +30,22 @@ const io = new IntersectionObserver(
   { root: sc, rootMargin: '0px 100%' },
 );
 
-export function openBook(id) {
+let opening = false;
+
+/** Öffnet ein Heft: lädt erst seine Seiten aus der Datenbank */
+export async function openBook(id) {
   const book = state.books.find((b) => b.id === id);
-  if (!book) return;
+  if (!book || opening || state.book) return;
+  opening = true;
+  try {
+    await loadPages(book);
+  } catch {
+    toast('Heft konnte nicht geladen werden');
+    return;
+  } finally {
+    opening = false;
+  }
+  if (!state.books.includes(book) || state.book) return;
   state.book = book;
   view.cur = 0;
   resetHistory();
@@ -50,7 +63,9 @@ export function openBook(id) {
 
 function closeBook() {
   flush();
+  const book = state.book;
   state.book = null;
+  release(book); // Seiten sind gespeichert (dbPut hat sie schon übernommen)
   io.disconnect();
   inner.innerHTML = '';
   view.pageEls = [];
@@ -160,7 +175,7 @@ async function renameBook() {
   if (v === 'ok') {
     book.title = ($('#rn').value.trim() || book.title).slice(0, 80);
     $('#bTitle').textContent = book.title;
-    dirty();
+    dirty(null);
   }
 }
 

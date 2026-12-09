@@ -24,7 +24,7 @@ js/                   ES-Module, direkt vom Browser geladen
   config.js           Konstanten (Seitengrösse, Paletten, Papierarten, Stärken)
   util.js             Hilfsfunktionen
   prefs.js            Einstellungen (localStorage «hefte-pref»)
-  store.js            IndexedDB, App-Zustand, automatisches Speichern
+  store.js            IndexedDB (Hefte, Seiten, Bilder), App-Zustand, Speichern geänderter Seiten
   model.js            Datenmodell, Sicherung lesen/schreiben (inkl. Validierung)
   ui.js               toast() und dialog()
   files.js            Downloads, jsPDF nachladen
