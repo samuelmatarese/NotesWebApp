@@ -23,7 +23,7 @@ export function renderTools() {
   shp.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === pref.shape));
   const t = inkTool();
   const pal = t === 'hl' ? HL : INK;
-  $('#cols').style.display = t === 'er' ? 'none' : '';
+  $('#cols').hidden = t === 'er';
   const sw = (c, label, extra = '') =>
     `<button class="sw ${c === pref.colors[t] ? 'on' : ''}" data-c="${c}" ${extra} style="--c:${c}" aria-label="${label}"></button>`;
   $('#cols').innerHTML =
@@ -60,7 +60,7 @@ function setZoom(step) {
 }
 
 export function initToolbar() {
-  document.querySelector('.tools').addEventListener('click', (e) => {
+  const onToolClick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const t = inkTool();
@@ -78,12 +78,15 @@ export function initToolbar() {
     savePref();
     renderTools();
     showSize();
-  });
+  };
+  // Zeile 1 (Werkzeuge) und Zeile 2 (Farben, Stärke)
+  for (const el of document.querySelectorAll('.tools')) el.addEventListener('click', onToolClick);
 
   $('#shapes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-shape]');
     if (!b) return;
     pref.shape = b.dataset.shape;
+    closeMenu();
     savePref();
     renderTools();
   });
