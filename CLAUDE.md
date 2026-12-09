@@ -42,11 +42,13 @@
 - **Pencil-Eingabe** läuft über Pointer Events: `pointerType === 'pen'` zeichnet, `mouse` auch. `touch` zeichnet nur, wenn «Mit Finger zeichnen» an ist, sonst scrollt der Finger (das ist die Handballen-Erkennung).
 - `touchstart` mit `passive:false` ruft `preventDefault()` auf, wenn `touchType === 'stylus'`, damit Safari beim Schreiben nicht scrollt. `touchmove` wird blockiert, solange gezeichnet wird.
 - `getCoalescedEvents()` liefert zusätzliche Punkte, wenn verfügbar.
-- Der Stift hat eine variable Breite (`wid()`, abhängig vom Druck) und wird mit Quadratkurven über Mittelpunkte geglättet. Der Marker zeichnet mit `multiply` und Alpha 0.38, immer **unter** der Tinte.
-- **Speicher-Schutz für iPad:** Canvas-Inhalte werden nur für sichtbare Seiten angelegt (IntersectionObserver, rootMargin 800px). Unsichtbare Seiten werden auf 0×0 gesetzt, und devicePixelRatio ist auf 2 begrenzt. Für den aktiven Strich gibt es **eine** gemeinsame Live-Canvas.
+- Der Stift hat eine variable Breite (`wid()`, abhängig vom Druck). Er wird als **eine gefüllte Form** gezeichnet (`penPath()` in `render.js`): Mittellinie mit Quadratkurven über Mittelpunkte glätten und dicht abtasten, Druck glätten, dann Umriss (rechte Kante hin, linke zurück) plus Kreise an den Enden und an Kehren, die enger sind als der Strich breit ist (Füllregel «nonzero»). Die Formen werden pro Strich in einer `WeakMap` zwischengespeichert. Ein fertiger Stiftstrich wird nur obendrauf gezeichnet (`drawOnPage`), die Seite wird nicht neu aufgebaut.
+- Der Marker zeichnet mit `multiply` und Alpha 0.38, immer **unter** der Tinte.
+- **Speicher-Schutz für iPad:** Canvas-Inhalte werden nur für sichtbare Seiten angelegt (IntersectionObserver, rootMargin 800px). Unsichtbare Seiten werden auf 0×0 gesetzt. Die Canvas-Auflösung (`canvasScale()`) ist Pixeldichte × Pinch-Zoom, begrenzt auf 3× und 16 Mio. Pixel pro Canvas. Nach einem Pinch-Zoom werden die sichtbaren Seiten neu gerendert. Für den aktiven Strich gibt es **eine** gemeinsame Live-Canvas.
 - Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment).
 - Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
+- Safari auf dem iPad gibt `<button>` eigenes Padding. `base.css` setzt das zurück, sonst sitzen Icons und Auswahlringe schief. Prüfen lässt sich das nur auf echtem Safari, Chromium zeigt den Fehler nicht.
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand

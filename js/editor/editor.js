@@ -116,4 +116,17 @@ export function initEditor() {
   addEventListener('resize', () => {
     if (state.book) layout();
   });
+  // Nach dem Pinch-Zoom die sichtbaren Seiten in höherer Auflösung neu zeichnen
+  if (window.visualViewport) {
+    let t = 0;
+    let last = visualViewport.scale;
+    visualViewport.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (!state.book || visualViewport.scale === last) return;
+        last = visualViewport.scale;
+        for (const d of view.pageEls) if (d._vis) drawPage(d);
+      }, 250);
+    });
+  }
 }

@@ -7,13 +7,13 @@
 .tools::-webkit-scrollbar{display:none}
 .grp{display:flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}
 .grp:first-child{border-left:0}
-.tool{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--mute)}
+.tool{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;color:var(--mute)}
 .tool.on{background:var(--soft);color:var(--acc)}
 .tool:disabled{opacity:.35}
 .sw{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
 .sw::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgb(0 0 0/.15) inset}
 .sw.on{box-shadow:0 0 0 2px var(--acc) inset}
-.sz{width:36px;height:44px;display:grid;place-items:center;border-radius:10px}
+.sz{flex:none;width:36px;height:44px;display:grid;place-items:center;border-radius:10px}
 .sz i{display:block;border-radius:50%;background:var(--mute)}
 .sz.on{background:var(--soft)}.sz.on i{background:var(--acc)}
 .tr{display:flex;align-items:center;gap:2px;margin-left:auto}

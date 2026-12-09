@@ -1,5 +1,5 @@
 /* Kleine Hilfsfunktionen */
-import { MAX_DPR } from './config.js';
+import { MAX_SCALE, MAX_PIXELS } from './config.js';
 
 export const $ = (s) => document.querySelector(s);
 
@@ -21,4 +21,13 @@ export const fmtDate = (t) =>
     year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
   });
 
-export const dpr = () => Math.min(devicePixelRatio || 1, MAX_DPR);
+/**
+ * Faktor von CSS-Pixeln zu Canvas-Pixeln für eine Fläche von w × h CSS-Pixeln.
+ * Berücksichtigt Pixeldichte und Pinch-Zoom, damit Striche auch vergrössert scharf bleiben.
+ */
+export function canvasScale(w, h) {
+  const zoom = (window.visualViewport && visualViewport.scale) || 1;
+  let r = Math.min((devicePixelRatio || 1) * Math.max(1, zoom), MAX_SCALE);
+  if (w * h * r * r > MAX_PIXELS) r = Math.sqrt(MAX_PIXELS / (w * h));
+  return r;
+}

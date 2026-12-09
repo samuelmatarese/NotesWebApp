@@ -9,7 +9,8 @@
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+/* Safari (iPad) gibt Buttons eigenes Padding und Aussehen – zurücksetzen, sonst sitzen Icons und Auswahlringe schief */
+button{cursor:pointer;border:0;background:none;padding:0;margin:0;-webkit-appearance:none;appearance:none;border-radius:0;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .view{position:fixed;inset:0;display:flex;flex-direction:column}
 .view[hidden]{display:none}
