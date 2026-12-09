@@ -3,12 +3,14 @@
 /* Werkzeugleiste mit zwei festen Zeilen: 1 = Hauptwerkzeuge, 2 = Einstellungen des gewählten Werkzeugs.
    Beide Zeilen haben immer dieselbe Höhe, damit sich beim Wechsel des Werkzeugs nichts verschiebt. */
 .tb{padding:calc(env(safe-area-inset-top) + 4px) max(env(safe-area-inset-right),10px) 4px max(env(safe-area-inset-left),10px);background:var(--bar);border-bottom:1px solid var(--line);position:relative;z-index:5}
-.row1{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:48px}
+.row1{display:flex;align-items:center;gap:8px;min-height:48px;overflow-x:auto;scrollbar-width:none}
+.row1::-webkit-scrollbar{display:none}
 .row2{display:flex;min-height:48px;border-top:1px solid var(--line);margin-top:2px;padding-top:2px}
-.tl{display:flex;align-items:center;gap:2px;min-width:0}
+.tl{display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:44px}
+.tl .ic{flex:none}
 .tt{min-height:44px;padding:0 8px;border-radius:10px;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;text-align:left}
 .tools{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
-.mtools{gap:2px}
+.mtools{gap:2px;flex:none}
 /* Zeile 2: mittig; passt sie nicht, lässt sie sich waagrecht schieben */
 .ctx{overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%;margin:0 auto}
 .ctx::-webkit-scrollbar{display:none}
@@ -24,7 +26,9 @@
 .sz{flex:none;width:36px;height:44px;display:grid;place-items:center;border-radius:10px}
 .sz i{display:block;border-radius:50%;background:var(--mute)}
 .sz.on{background:var(--soft)}.sz.on i{background:var(--acc)}
-.tr{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.tr{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex:1 1 0;min-width:max-content}
+/* schmale Fenster (z. B. Split View): kleinere Knöpfe; passt es trotzdem nicht, lässt sich Zeile 1 schieben */
+@media(max-width:480px){.row1{gap:4px}.row1 .tool,.row1 .ic{width:40px}.tt{padding:0 4px}.tl{min-width:40px}}
 /* Seiten nebeneinander, Blättern per Wischen nach links/rechts (ausgewertet in swipe.js) */
 #sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* paged: horizontal blättert swipe.js (kein natives Scrollen); fit: Seite passt ganz, nichts verschiebt sich */

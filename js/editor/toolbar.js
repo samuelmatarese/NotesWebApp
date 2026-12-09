@@ -86,6 +86,7 @@ export function initToolbar() {
     const b = e.target.closest('[data-shape]');
     if (!b) return;
     pref.shape = b.dataset.shape;
+    closeMenu();
     savePref();
     renderTools();
   });
