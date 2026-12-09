@@ -18,7 +18,7 @@
 .sz.on{background:var(--soft)}.sz.on i{background:var(--acc)}
 .tr{display:flex;align-items:center;gap:2px;margin-left:auto}
 @media(max-width:820px){.tools{order:3;flex:1 1 100%}.tt{max-width:50vw}}
-/* Seiten nebeneinander, Blättern per Wischen nach links/rechts (rastet seitenweise ein) */
+/* Seiten nebeneinander, Blättern per Wischen nach links/rechts (ausgewertet in swipe.js) */
 #sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* paged: horizontal blättert swipe.js (kein natives Scrollen); fit: Seite passt ganz, nichts verschiebt sich */
 #sc.paged{overflow-x:hidden}

@@ -10,11 +10,15 @@ import { pref } from '../prefs.js';
 import { state } from '../store.js';
 import { sc, view } from './view.js';
 import { pageLeft } from './editor.js';
-import { goTo } from './pages.js';
+import { goTo, slotAt } from './pages.js';
 
 let g = null; // laufende Geste: { id, x0, y0, left0, dir, hist: [[t, x], …] }
 
-const active = () => state.book && sc.classList.contains('paged') && !pref.finger && !view.drawing;
+// Nicht bei Pinch-Zoom von Safari: dann verschiebt ein Finger den vergrösserten Ausschnitt
+const pinched = () => window.visualViewport && visualViewport.scale > 1.01;
+
+const active = () =>
+  state.book && sc.classList.contains('paged') && !pref.finger && !view.drawing && !pinched();
 
 function onStart(e) {
   if (g || !active() || e.touches.length !== 1) {
@@ -36,7 +40,8 @@ function onMove(e) {
   if (!g.dir) {
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
     // Richtung einmal festlegen: eher waagrecht → blättern, sonst dem Browser überlassen
-    g.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    // Hat der Browser schon zu scrollen begonnen (nicht mehr abbrechbar), ihm die Geste lassen
+    g.dir = Math.abs(dx) > Math.abs(dy) * 1.2 && e.cancelable ? 'x' : 'y';
     if (g.dir === 'y') {
       g = null;
       return;
@@ -90,10 +95,11 @@ function onWheel(e) {
   e.preventDefault();
   const now = e.timeStamp;
   if (onWheel.lock > now) return;
-  onWheel.acc = (onWheel.last && now - onWheel.last < 200 ? onWheel.acc : 0) + e.deltaX;
+  const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaMode === 2 ? e.deltaX * sc.clientWidth : e.deltaX;
+  onWheel.acc = (onWheel.last && now - onWheel.last < 200 ? onWheel.acc : 0) + dx;
   onWheel.last = now;
   if (Math.abs(onWheel.acc) > 80) {
-    goTo(view.cur + Math.sign(onWheel.acc));
+    goTo(slotAt() + Math.sign(onWheel.acc));
     onWheel.acc = 0;
     onWheel.lock = now + 450;
   }

@@ -32,6 +32,9 @@ export function showPage(i) {
   updCur();
 }
 
+/** Slot, der gerade in der Mitte steht (anders als `view.cur` auch der Platz «Seite hinzufügen»). */
+export const slotAt = () => Math.round((sc.scrollLeft - pageLeft(0)) / view.slotW);
+
 /** Blättert zu Seite `i` (i = Seitenanzahl ist der Platz «Seite hinzufügen»). */
 export function goTo(i, smooth = true) {
   const n = state.book.pages.length;
@@ -97,12 +100,12 @@ export function initPages() {
     },
     { passive: true },
   );
-  $('#prevPg').onclick = () => goTo(view.cur - 1);
+  $('#prevPg').onclick = () => goTo(slotAt() - 1);
   $('#nextPg').onclick = () => goTo(view.cur + 1);
   addEventListener('keydown', (e) => {
     if (!state.book || dialogOpen() || view.drawing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest && e.target.closest('input')) return;
-    if (e.key === 'ArrowLeft') goTo(view.cur - 1);
+    if (e.key === 'ArrowLeft') goTo(slotAt() - 1);
     else if (e.key === 'ArrowRight') goTo(Math.min(view.cur + 1, state.book.pages.length - 1));
     else return;
     e.preventDefault();
