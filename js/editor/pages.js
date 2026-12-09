@@ -49,7 +49,7 @@ export function addPage(i) {
   book.pages.splice(i, 0, pg);
   push({ k: 'addpg', i, pg });
   buildPages();
-  dirty();
+  dirty(pg);
   requestAnimationFrame(() => goTo(i));
 }
 
@@ -74,7 +74,7 @@ export async function delPage() {
   book.pages.splice(i, 1);
   push({ k: 'delpg', i, pg });
   showPage(i);
-  dirty();
+  dirty(null); // nur die Reihenfolge; dbPut entfernt die Seite
 }
 
 export function initPages() {

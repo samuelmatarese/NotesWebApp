@@ -1,7 +1,7 @@
 /* Bibliothek: Hefte anzeigen, anlegen, umbenennen, löschen, Sicherung laden */
 import { COVERS, TPL, BACKUP_EVERY_DAYS, BACKUP_SNOOZE_DAYS } from './config.js';
 import { $, esc, fmtDate, pages } from './util.js';
-import { state, dbPut, dbDel, flush } from './store.js';
+import { state, dbPut, dbDel, flush, loadPages, release, pageCount, hasPages } from './store.js';
 import { dialog, toast } from './ui.js';
 import { makeBook, readBackup, toBackupAll } from './model.js';
 import { shareFile } from './files.js';
@@ -14,7 +14,7 @@ export function renderLib() {
     list
       .map(
         (b) => `<div class="book"><button class="cover" style="--c:${esc(b.color)}" data-open="${esc(b.id)}" aria-label="${esc(b.title)} öffnen"><span class="lbl">${esc(b.title)}</span></button>
-  <div class="meta"><span><b>${esc(b.title)}</b><small>${pages(b.pages.length)} · ${esc(fmtDate(b.updated))}</small></span>
+  <div class="meta"><span><b>${esc(b.title)}</b><small>${pages(pageCount(b))} · ${esc(fmtDate(b.updated))}</small></span>
   <button class="ic" data-more="${esc(b.id)}" aria-label="Optionen für ${esc(b.title)}"><svg class="i"><use href="#i-more"/></svg></button></div></div>`,
       )
       .join('');
@@ -52,7 +52,7 @@ function renderHint() {
   const now = Date.now();
   const changed = at
     ? state.books.some((b) => b.updated > at)
-    : state.books.some((b) => b.pages.some((p) => p.strokes.length || (p.imgs && p.imgs.length)));
+    : state.books.some(hasPages);
   const due = changed && now - at > BACKUP_EVERY_DAYS * DAY && now >= snooze;
   const h = $('#bakHint');
   h.hidden = !due;
@@ -69,7 +69,18 @@ async function backupAll() {
   flush();
   const d = new Date();
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
-  const file = new File([toBackupAll(state.books)], `Hefte-Sicherung ${day}.json`, { type: 'application/json' });
+  // Seiten aller Hefte laden (die Bibliothek hält nur die Angaben), danach wieder freigeben
+  const books = [...state.books];
+  let text;
+  try {
+    for (const b of books) await loadPages(b);
+    text = toBackupAll(books);
+  } catch {
+    return toast('Sicherung fehlgeschlagen: Hefte konnten nicht gelesen werden');
+  } finally {
+    books.forEach(release);
+  }
+  const file = new File([text], `Hefte-Sicherung ${day}.json`, { type: 'application/json' });
   if (!(await shareFile(file))) return;
   setBak({ at: Date.now(), snooze: 0 });
   toast('Gesichert: ' + hefte(state.books.length));
@@ -119,7 +130,7 @@ async function bookMore(id) {
   if (v === 'del') {
     const c = await dialog({
       title: `«${b.title}» löschen?`,
-      html: `<p>Das Heft mit ${pages(b.pages.length)} wird endgültig gelöscht.</p>`,
+      html: `<p>Das Heft mit ${pages(pageCount(b))} wird endgültig gelöscht.</p>`,
       buttons: [
         { v: 'cancel', t: 'Abbrechen' },
         { v: 'ok', t: 'Löschen', pri: true },
@@ -166,12 +177,12 @@ async function importBackup(e) {
       })) === 'ok';
   for (const b of added) {
     state.books.push(b);
-    await dbPut(b);
+    if (await dbPut(b)) release(b);
   }
   if (replace)
     for (const [loc, b] of newer) {
       state.books[state.books.indexOf(loc)] = b;
-      await dbPut(b);
+      if (await dbPut(b)) release(b); // entfernt auch die Seiten der alten Version
     }
   // Was aus einer Gesamtsicherung stammt, ist gesichert
   if (r.all && r.at > getBak().at) setBak({ at: Math.min(r.at, Date.now()) });

@@ -192,7 +192,7 @@ function onUp(e) {
   lctx.setTransform(1, 0, 0, 1, 0, 0);
   lctx.clearRect(0, 0, live.width, live.height);
   if (d._vis) st ? drawOnPage(d, st) : drawPage(d);
-  if (st || (er && er.list.length)) dirty();
+  if (st || (er && er.list.length)) dirty(p);
 }
 
 export function initInput() {

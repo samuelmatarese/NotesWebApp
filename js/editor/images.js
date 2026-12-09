@@ -169,7 +169,7 @@ export function imgUp() {
   const to = { x: im.x, y: im.y, w: im.w, h: im.h };
   push({ k: 'imgmv', p: g.p, im, from: g.from, to });
   if (g.d._vis) drawPage(g.d);
-  dirty();
+  dirty(g.p);
 }
 
 /** Nach Rückgängig/Wiederholen: Auswahl anpassen (gelöschtes Bild abwählen) */
@@ -258,7 +258,7 @@ export async function insertFiles(files, d = null, at = null) {
   }
   if (!last) return;
   refresh(p);
-  dirty();
+  dirty(p);
   if (pref.tool !== 'img') {
     pref.tool = 'img';
     savePref();
@@ -276,7 +276,7 @@ export function deleteSel() {
   push({ k: 'delimg', p, i, im });
   deselect();
   refresh(p);
-  dirty();
+  dirty(p);
 }
 
 export function initImages() {
