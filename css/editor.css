@@ -50,3 +50,23 @@
 .pop hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .mi{display:block;width:100%;text-align:left;min-height:44px;padding:0 8px;border-radius:10px;font-size:15px}
 .mi:active{background:var(--soft)}.mi.dan{color:#d33a2c}
+/* Eigene Farbe (Farbrad) und Stärke (Schieberegler) */
+.sw.add{color:var(--mute)}.sw.add::after{display:none}.sw.add .i{width:20px;height:20px}
+.sz .i{width:20px;height:20px;color:var(--mute)}.sz.on .i{color:var(--acc)}
+.pk{width:min(300px,calc(100vw - 20px));right:auto;display:grid;gap:10px;padding:14px}
+.pk[hidden]{display:none}
+.pkh{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.pkh output{color:var(--mute);font-variant-numeric:tabular-nums}
+.wheel{position:relative;width:220px;height:220px;margin:0 auto;touch-action:none}
+.wheel canvas{width:100%;height:100%;border-radius:50%;display:block}
+#wheelDim{position:absolute;inset:0;border-radius:50%;background:#000;pointer-events:none}
+#wheelDot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.3);pointer-events:none}
+.rng{width:100%;height:36px;margin:0;accent-color:var(--acc)}
+#valR{-webkit-appearance:none;appearance:none;height:28px;border-radius:14px;background:linear-gradient(90deg,#000,var(--full,#fff));box-shadow:0 0 0 1px rgb(0 0 0/.15) inset}
+#valR::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+#valR::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+.pkr{display:flex;align-items:center;gap:10px}
+#pkPrev{width:44px;height:44px;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0/.15) inset;flex:none}
+#hexIn{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px/1 ui-monospace,Menlo,monospace;text-transform:lowercase}
+.pk .btns .dan[hidden]{display:none}
+#wPrev{width:100%;height:64px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--line) inset;display:block}

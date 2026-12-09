@@ -1,5 +1,5 @@
 /* Werkzeugleiste und Menü (⋯) */
-import { INK, HL, TPL, ZOOMS } from '../config.js';
+import { INK, HL, TPL, ZOOMS, SIZES } from '../config.js';
 import { $ } from '../util.js';
 import { pref, savePref } from '../prefs.js';
 import { state, dirty } from '../store.js';
@@ -9,29 +9,36 @@ import { refresh } from './render.js';
 import { push } from './history.js';
 import { layout } from './editor.js';
 import { addPage, delPage } from './pages.js';
+import { openColor, openSize, showSize } from './picker.js';
 
-export const closeMenu = () => ($('#menu').hidden = true);
+/** Schliesst das Menü (⋯) und die Popover für Farbe und Stärke */
+export const closeMenu = () => {
+  for (const id of ['#menu', '#colPop', '#sizePop']) $(id).hidden = true;
+};
 
 export function renderTools() {
   const t = pref.tool;
   document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
   const pal = t === 'hl' ? HL : INK;
   $('#cols').style.display = t === 'er' ? 'none' : '';
+  const sw = (c, label, extra = '') =>
+    `<button class="sw ${c === pref.colors[t] ? 'on' : ''}" data-c="${c}" ${extra} style="--c:${c}" aria-label="${label}"></button>`;
   $('#cols').innerHTML =
     t === 'er'
       ? ''
-      : pal
-          .map(
-            (c, i) =>
-              `<button class="sw ${c === pref.colors[t] ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Farbe ${i + 1}"></button>`,
-          )
-          .join('');
-  $('#sizes').innerHTML = [0, 1, 2]
-    .map(
-      (i) =>
-        `<button class="sz ${i === pref.size[t] ? 'on' : ''}" data-s="${i}" aria-label="Stärke ${i + 1}"><i style="width:${[6, 10, 15][i]}px;height:${[6, 10, 15][i]}px"></i></button>`,
-    )
-    .join('');
+      : pal.map((c, i) => sw(c, `Farbe ${i + 1}`)).join('') +
+        pref.custom[t].map((c, i) => sw(c, `Eigene Farbe ${i + 1}`, `data-ci="${i}"`)).join('') +
+        `<button class="sw add" data-add aria-label="Eigene Farbe hinzufügen"><svg class="i"><use href="#i-plus"/></svg></button>`;
+  const w = pref.width[t];
+  const preset = SIZES[t].indexOf(w);
+  $('#sizes').innerHTML =
+    SIZES[t]
+      .map(
+        (v, i) =>
+          `<button class="sz ${i === preset ? 'on' : ''}" data-s="${i}" aria-label="Stärke ${i + 1}"><i style="width:${[6, 10, 15][i]}px;height:${[6, 10, 15][i]}px"></i></button>`,
+      )
+      .join('') +
+    `<button class="sz ${preset < 0 ? 'on' : ''}" data-wid aria-label="Stärke einstellen"><svg class="i"><use href="#i-slide"/></svg></button>`;
 }
 
 /** Papier-Auswahl im Menü für die aktuelle Seite */
@@ -53,12 +60,21 @@ export function initToolbar() {
   document.querySelector('.tools').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.tool) pref.tool = b.dataset.tool;
-    else if (b.dataset.c) pref.colors[pref.tool] = b.dataset.c;
-    else if (b.dataset.s) pref.size[pref.tool] = +b.dataset.s;
+    const t = pref.tool;
+    if (b.dataset.add !== undefined) return openColor(b, t, -1);
+    if (b.dataset.wid !== undefined) return $('#sizePop').hidden ? openSize(b) : closeMenu();
+    // eine eigene Farbe, die schon gewählt ist, nochmals antippen: ändern oder löschen
+    if (b.dataset.ci !== undefined && b.classList.contains('on')) return openColor(b, t, +b.dataset.ci);
+    if (b.dataset.tool) {
+      if (b.dataset.tool !== t) closeMenu();
+      pref.tool = b.dataset.tool;
+    } else if (b.dataset.c) pref.colors[t] = b.dataset.c;
+    else if (b.dataset.s) pref.width[t] = SIZES[t][+b.dataset.s];
     else return;
+    $('#colPop').hidden = true;
     savePref();
     renderTools();
+    showSize();
   });
 
   $('#tplSeg').onclick = (e) => {
@@ -88,6 +104,9 @@ export function initToolbar() {
   document.addEventListener('pointerdown', (e) => {
     const m = $('#menu');
     if (!m.hidden && !m.contains(e.target) && !e.target.closest('#moreBtn')) m.hidden = true;
+    // Farbrad und Stärke: schliessen bei Tipp ausserhalb (Werkzeugleiste ausgenommen, die steuert selbst)
+    for (const p of [$('#colPop'), $('#sizePop')])
+      if (!p.hidden && !p.contains(e.target) && !e.target.closest('.tools')) p.hidden = true;
   });
 
   $('#finger').onchange = (e) => {

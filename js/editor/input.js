@@ -1,5 +1,5 @@
 /* Eingabe (Apple Pencil, Maus, optional Finger) über Pointer Events */
-import { PW, PH, SIZES } from '../config.js';
+import { PW, PH } from '../config.js';
 import { canvasScale } from '../util.js';
 import { pref } from '../prefs.js';
 import { dirty } from '../store.js';
@@ -44,7 +44,7 @@ function renderLive() {
   if (drawing.st) drawStroke(lctx, drawing.st);
   else if (drawing.cursor) {
     // Radierer-Cursor
-    const r = SIZES.er[pref.size.er];
+    const r = pref.width.er;
     lctx.save();
     lctx.strokeStyle = 'rgba(60,60,70,.7)';
     lctx.lineWidth = 1.5;
@@ -60,7 +60,7 @@ function renderLive() {
 /** Löscht alle Striche, die der Radierer an `pt` berührt. */
 function eraseAt(pt) {
   const drawing = view.drawing;
-  const r = SIZES.er[pref.size.er];
+  const r = pref.width.er;
   const s = drawing.p.strokes;
   let hit = false;
   for (let i = s.length - 1; i >= 0; i--)
@@ -95,7 +95,7 @@ function onDown(e) {
   if (t === 'er') {
     drawing.er = { k: 'er', p: d._p, list: [] };
     eraseAt(pt);
-  } else drawing.st = { t, c: pref.colors[t], w: SIZES[t][pref.size[t]], pts: [pt.x, pt.y, pt.p] };
+  } else drawing.st = { t, c: pref.colors[t], w: pref.width[t], pts: [pt.x, pt.y, pt.p] };
   schedule();
 }
 

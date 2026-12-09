@@ -87,6 +87,7 @@ export function initHistory() {
   $('#redoBtn').onclick = doRedo;
   addEventListener('keydown', (e) => {
     if (!state.book || dialogOpen()) return;
+    if (e.target.closest && e.target.closest('input')) return; // dort gilt Rückgängig für den Text
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       e.shiftKey ? doRedo() : doUndo();
