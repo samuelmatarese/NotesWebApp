@@ -8,7 +8,7 @@
 - Der Nutzer schreibt **Deutsch (Schweiz)**. Antworten und UI-Texte auf Deutsch, mit «ss» statt «ß» und «…» als Anführungszeichen.
 
 ## Aufbau
-- **Kein Build-Schritt, kein Framework.** `index.html` enthält nur das Markup und bindet `css/*.css` und `js/main.js` (als `type="module"`) ein. Die Browser laden die ES-Module direkt. Diesen Ansatz beibehalten, ausser der Nutzer will etwas anderes.
+- **Kein Build-Schritt, kein Framework.** `index.html` enthält nur das Markup und bindet `css/*.css` und `js/main.js` (als `type="module"`) ein. Die Browser laden die ES-Module direkt (`scripts/build.mjs` kopiert beim Deployment nur die Dateien und trägt Version und Dateiliste in `sw.js` ein, der Code bleibt unverändert). Diesen Ansatz beibehalten, ausser der Nutzer will etwas anderes.
 - Dateien (Details im README):
   - `css/`: `fonts.css`, `base.css`, `library.css`, `editor.css`, `dialog.css`
   - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`, `vendor/` (siehe «Offline / PWA»)

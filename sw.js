@@ -18,8 +18,19 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      // cache:'reload' umgeht den HTTP-Cache, damit keine alten Dateien in die neue Version geraten
-      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+      .then((c) =>
+        Promise.all(
+          FILES.map(async (f) => {
+            // ?v=… umgeht den CDN-Cache von GitHub Pages (bis 10 Min.), cache:'reload' den des Browsers,
+            // damit kurz nach einem Deployment keine alten Dateien in die neue Version geraten
+            const url = new URL(f, location.href);
+            url.searchParams.set('v', VERSION);
+            const res = await fetch(url, { cache: 'reload' });
+            if (!res.ok) throw new Error(`${f}: ${res.status}`);
+            await c.put(f, res);
+          }),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });

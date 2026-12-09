@@ -3,15 +3,18 @@
 //  - setzt im Service Worker die Version (Commit) und die Liste aller Dateien zum Vorab-Laden ein
 // Aufruf: node scripts/build.mjs [Zielordner] [Version]
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] || join(root, '_site'));
 const version = (process.argv[3] || process.env.GITHUB_SHA || 'local-' + Date.now()).slice(0, 12);
 
 // Alles, was die App braucht (Ordner werden vollständig kopiert)
 const ENTRIES = ['index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll', 'css', 'js', 'fonts', 'vendor', 'icons'];
 
+// Schutz: niemals das Repo selbst oder einen übergeordneten Ordner löschen
+if (!relative(out, root).startsWith('..')) throw new Error(`Ungültiger Zielordner: ${out}`);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const e of ENTRIES) {

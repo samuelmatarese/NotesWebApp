@@ -24,10 +24,11 @@ initExport();
 /** Service Worker für die Offline-Nutzung (sw.js) */
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
-  // War die Seite schon von einem Service Worker gesteuert, ist ein Wechsel ein Update
-  const hadController = !!navigator.serviceWorker.controller;
+  // Der erste Wechsel einer bisher ungesteuerten Seite ist die Erstinstallation, jeder weitere ein Update
+  let controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) toast('Update geladen – aktiv beim nächsten Öffnen');
+    if (controlled) toast('Update geladen – aktiv beim nächsten Öffnen');
+    controlled = true;
   });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

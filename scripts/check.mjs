@@ -6,9 +6,10 @@
 //  5. sw.js hat die Platzhalter, die scripts/build.mjs ersetzt
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
 
 const walk = (dir) =>
