@@ -7,7 +7,7 @@ import { toBackup } from '../model.js';
 import { view } from './view.js';
 import { renderTo, loadImgs } from './render.js';
 import { closeMenu } from './toolbar.js';
-import { pdfPage } from './pdf.js';
+import { pdfPage, pdfImages } from './pdf.js';
 
 async function exportPng() {
   closeMenu();
@@ -29,13 +29,16 @@ async function exportPdf() {
   toast('PDF wird erstellt …');
   try {
     const { jsPDF } = await loadJsPdf();
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const imgs = await pdfImages(book.pages);
+    // 2 Nachkommastellen (in Punkt, 1/72 Zoll) reichen bei weitem; ohne schreibt jsPDF 16 und das PDF wird gross
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, floatPrecision: 2 });
     // Vektorgrafik: Striche und Papier bleiben bei jedem Zoom und beim Drucken scharf
     book.pages.forEach((p, i) => {
       if (i) doc.addPage();
-      pdfPage(doc, p);
+      pdfPage(doc, p, imgs);
     });
     await saveFile(`${fname(book.title)}.pdf`, doc.output('blob'));
+    if (imgs.missing) toast(imgs.missing === 1 ? '1 Bild liess sich nicht lesen und fehlt im PDF' : `${imgs.missing} Bilder liessen sich nicht lesen und fehlen im PDF`);
   } catch {
     toast('PDF konnte nicht erstellt werden');
   }

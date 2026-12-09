@@ -34,9 +34,17 @@ export const SHAPE_HOLD_MS = 600;
 /** … und sich dabei höchstens so weit bewegt (Bildschirm-Pixel) */
 export const SHAPE_HOLD_TOL = 4;
 
-/** Bilder: längste Seite wird beim Einfügen auf so viele Pixel verkleinert und als JPEG gespeichert */
-export const IMG_MAX_PX = 1600;
+/**
+ * Bilder werden beim Einfügen immer zu JPEG und höchstens so gross wie eine A4-Seite bei IMG_DPI
+ * (200 dpi = 1654 × 2339 Pixel); grösser kann ein Bild auf der Seite ohnehin nicht werden.
+ */
+export const IMG_DPI = 200;
 export const IMG_QUALITY = 0.85;
+/** PDF-Export: Bilder in der Grösse, in der sie auf der Seite stehen, bei PDF_IMG_DPI, als JPEG */
+export const PDF_IMG_DPI = 200;
+export const PDF_IMG_QUALITY = 0.8;
+/** PDF-Export: Umriss der Stiftstriche vereinfachen, Abweichung höchstens so viele Seiteneinheiten (~0.02 mm) */
+export const PDF_SIMPLIFY = 0.1;
 /** Neue Bilder höchstens so breit bzw. hoch (Anteil der Seite); kleinste Grösse beim Verkleinern (Seiteneinheiten) */
 export const IMG_FIT = 0.6;
 export const IMG_MIN = 40;
