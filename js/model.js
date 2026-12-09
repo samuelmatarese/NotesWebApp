@@ -4,7 +4,7 @@
  *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
  *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
  * `imgs` fehlt bei älteren Seiten (= keine Bilder).
- * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 Byte pro Zahl statt ~16), in Sicherungen
+ * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 statt 8 Byte pro Zahl, gemessen etwa ein Drittel des Speichers), in Sicherungen
  * ein normales Zahlen-Array (`toBackup`, gerundet). Ältere Seiten mit Arrays wandelt `loadPages()` um.
  *
  * Wichtig: Ändert sich das Modell, müssen alte Hefte und Sicherungen weiter laden.
@@ -47,6 +47,9 @@ export const toBackupAll = (books) => JSON.stringify({ app: 'hefte', v: 1, at: D
 
 const num = (x) => typeof x === 'number' && isFinite(x);
 
+// Punkte: endlich und in einem vernünftigen Bereich (sonst Infinity als Float32 bzw. endloses Abtasten in render.js)
+const ptNum = (x) => num(x) && Math.abs(x) <= 1e5;
+
 const validStroke = (s) =>
   s &&
   (s.t === 'pen' || s.t === 'hl') &&
@@ -55,7 +58,7 @@ const validStroke = (s) =>
   Array.isArray(s.pts) &&
   s.pts.length >= 3 &&
   s.pts.length % 3 === 0 &&
-  s.pts.every(num);
+  s.pts.every(ptNum);
 
 // nur eingebettete JPEG/PNG (keine externen Adressen, damit die App offline und privat bleibt)
 const IMG_SRC = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
