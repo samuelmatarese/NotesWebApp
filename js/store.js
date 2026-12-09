@@ -14,7 +14,7 @@
  */
 import { SAVE_DELAY } from './config.js';
 import { toast } from './ui.js';
-import { makePage } from './model.js';
+import { makePage, toPts } from './model.js';
 
 /** Gemeinsamer Zustand: alle Hefte und das gerade geöffnete Heft */
 export const state = { books: [], book: null, noDB: false };
@@ -161,6 +161,8 @@ export async function loadPages(b) {
   const pages = order.map((id) => {
     const p = byId.get(id);
     if (!Array.isArray(p.strokes)) p.strokes = [];
+    // ältere Seiten: Punkte als Array → kompakt (gespeichert wird so beim nächsten Ändern der Seite)
+    for (const s of p.strokes) s.pts = toPts(s.pts);
     if (Array.isArray(p.imgs))
       p.imgs = p.imgs.filter((m) => {
         used.add(m.id);

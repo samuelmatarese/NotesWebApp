@@ -4,6 +4,8 @@
  *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
  *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
  * `imgs` fehlt bei älteren Seiten (= keine Bilder).
+ * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 Byte pro Zahl statt ~16), in Sicherungen
+ * ein normales Zahlen-Array (`toBackup`, gerundet). Ältere Seiten mit Arrays wandelt `loadPages()` um.
  *
  * Wichtig: Ändert sich das Modell, müssen alte Hefte und Sicherungen weiter laden.
  */
@@ -21,8 +23,21 @@ export const makeBook = (title, color, tpl) => ({
   pages: [makePage(tpl)],
 });
 
+/** Punkte als kompaktes Float32Array (im Speicher und in IndexedDB) */
+export const toPts = (a) => (a instanceof Float32Array ? a : Float32Array.from(a));
+
+/** Punkte für JSON: normales Array; Lage auf 0.01, Druck auf 0.001 gerundet (Float32 hätte sonst lange Nachkommastellen) */
+const ptsJson = (a) => Array.from(a, (v, i) => (i % 3 === 2 ? Math.round(v * 1000) / 1000 : Math.round(v * 100) / 100));
+
 /** Heft im Sicherungsformat (mit geladenen Seiten, ohne interne Felder wie pageIds) */
-const full = (b) => ({ id: b.id, title: b.title, color: b.color, tpl: b.tpl, updated: b.updated, pages: b.pages });
+const full = (b) => ({
+  id: b.id,
+  title: b.title,
+  color: b.color,
+  tpl: b.tpl,
+  updated: b.updated,
+  pages: b.pages.map((p) => ({ ...p, strokes: p.strokes.map((s) => ({ ...s, pts: ptsJson(s.pts) })) })),
+});
 
 /** Sicherungsformat (.json) */
 export const toBackup = (book) => JSON.stringify({ app: 'hefte', v: 1, book: full(book) });
@@ -64,7 +79,7 @@ function cleanBook(src, keepId) {
       tpl: TPL[p && p.tpl] ? p.tpl : 'blank',
       strokes: (Array.isArray(p && p.strokes) ? p.strokes : [])
         .filter(validStroke)
-        .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: s.pts })),
+        .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: toPts(s.pts) })),
       imgs: (Array.isArray(p && p.imgs) ? p.imgs : [])
         .filter(validImg)
         .map((m) => ({ id: uid(), src: m.src, x: m.x, y: m.y, w: m.w, h: m.h })),
