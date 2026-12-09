@@ -112,6 +112,8 @@ export function drawStroke(x, s) {
       x.quadraticCurveTo(a[i * 3], a[i * 3 + 1], (a[i * 3] + a[i * 3 + 3]) / 2, (a[i * 3 + 1] + a[i * 3 + 4]) / 2);
     x.lineTo(a[n * 3 - 3], a[n * 3 - 2]);
     x.stroke();
+  } else if (x.fillOutline) {
+    x.fillOutline(penOutline(s)); // Vektor-Export (PDF)
   } else {
     x.fill(penPath(s));
   }
@@ -208,19 +210,33 @@ function centerline(s) {
 }
 
 function buildPenPath(s) {
-  const c = centerline(s);
-  const n = c.length / 3;
+  const { poly, discs } = penOutline(s);
   const path = new Path2D();
-  const disc = (i) => {
-    const x = c[i * 3];
-    const y = c[i * 3 + 1];
-    const r = c[i * 3 + 2];
+  if (poly.length) {
+    path.moveTo(poly[0], poly[1]);
+    for (let i = 2; i < poly.length; i += 2) path.lineTo(poly[i], poly[i + 1]);
+    path.closePath();
+  }
+  for (const [x, y, r] of discs) {
     path.moveTo(x + r, y);
     path.arc(x, y, r, 0, Math.PI * 2);
-  };
+  }
+  return path;
+}
+
+/**
+ * Umriss eines Stiftstrichs in Seitenkoordinaten: ein Polygon [x,y,x,y,…] und Kreise [[x,y,r],…].
+ * Alles zusammen (Füllregel «nonzero») ergibt den Strich. Auch für den Vektor-Export ins PDF.
+ */
+export function penOutline(s) {
+  const c = centerline(s);
+  const n = c.length / 3;
+  const poly = [];
+  const discs = [];
+  const disc = (i) => discs.push([c[i * 3], c[i * 3 + 1], c[i * 3 + 2]]);
   if (n === 1) {
     disc(0);
-    return path;
+    return { poly, discs };
   }
 
   // Einheits-Tangente pro Stützpunkt
@@ -244,16 +260,14 @@ function buildPenPath(s) {
   }
 
   // Umriss: rechte Kante (Normale (ty, -tx)) hin, linke Kante zurück
-  path.moveTo(c[0] + c[2] * ty[0], c[1] - c[2] * tx[0]);
-  for (let i = 1; i < n; i++) {
+  for (let i = 0; i < n; i++) {
     const r = c[i * 3 + 2];
-    path.lineTo(c[i * 3] + r * ty[i], c[i * 3 + 1] - r * tx[i]);
+    poly.push(c[i * 3] + r * ty[i], c[i * 3 + 1] - r * tx[i]);
   }
   for (let i = n - 1; i >= 0; i--) {
     const r = c[i * 3 + 2];
-    path.lineTo(c[i * 3] - r * ty[i], c[i * 3 + 1] + r * tx[i]);
+    poly.push(c[i * 3] - r * ty[i], c[i * 3 + 1] + r * tx[i]);
   }
-  path.closePath();
 
   // Runde Enden und Kreise an engen Kehren
   disc(0);
@@ -265,7 +279,7 @@ function buildPenPath(s) {
     // Krümmungsradius ≈ Weg / Drehwinkel; kleiner als 1.5 × Strichradius → Kehre
     if (turn > 1e-3 && step / turn < c[i * 3 + 2] * 1.5) disc(i);
   }
-  return path;
+  return { poly, discs };
 }
 
 function segDist(px, py, ax, ay, bx, by) {

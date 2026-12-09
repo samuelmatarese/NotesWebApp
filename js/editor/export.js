@@ -1,4 +1,4 @@
-/* Export: Seite als PNG, Heft als PDF, Sicherung als JSON */
+/* Export: Seite als PNG, Heft als PDF (Vektorgrafik), Sicherung als JSON */
 import { $, fname } from '../util.js';
 import { state } from '../store.js';
 import { toast } from '../ui.js';
@@ -7,6 +7,7 @@ import { toBackup } from '../model.js';
 import { view } from './view.js';
 import { renderTo } from './render.js';
 import { closeMenu } from './toolbar.js';
+import { pdfPage } from './pdf.js';
 
 function exportPng() {
   closeMenu();
@@ -28,9 +29,10 @@ async function exportPdf() {
   try {
     const { jsPDF } = await loadJsPdf();
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    // Vektorgrafik: Striche und Papier bleiben bei jedem Zoom und beim Drucken scharf
     book.pages.forEach((p, i) => {
       if (i) doc.addPage();
-      doc.addImage(renderTo(p, 1240).toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      pdfPage(doc, p);
     });
     await saveFile(`${fname(book.title)}.pdf`, doc.output('blob'));
   } catch {

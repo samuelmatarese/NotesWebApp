@@ -8,6 +8,9 @@
 .grp{display:flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}
 .grp:first-child{border-left:0}
 .grp[hidden]{display:none}
+/* Zweite Zeile für die Formen: schwebt unter der Werkzeugleiste, verschiebt nichts */
+.subbar{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:16px;background:var(--bar);border:1px solid var(--line);box-shadow:0 8px 24px -10px rgb(0 0 0/.35);z-index:6}
+.subbar[hidden]{display:none}
 .tool{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;color:var(--mute)}
 .tool.on{background:var(--soft);color:var(--acc)}
 .tool:disabled{opacity:.35}
