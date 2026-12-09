@@ -18,6 +18,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8 4 20z"/><path d="M13.5 7.3l3.2 3.2"/></symbol>
   <symbol id="i-hl" viewBox="0 0 24 24"><path d="M7 15l8.5-8.5 3 3L10 18H7v-3z"/><path d="M4 21h9"/></symbol>
   <symbol id="i-er" viewBox="0 0 24 24"><path d="M9.5 19.5L4.5 14.5l9-9 6 6-8 8z"/><path d="M9 19.5h11"/><path d="M8 11l5 5"/></symbol>
@@ -74,7 +75,11 @@
     </div>
   </div>
   <div id="sc"><div class="inner" id="inner"></div></div>
-  <div class="ind" id="ind">1 / 1</div>
+  <div class="ind" id="ind">
+    <button id="prevPg" aria-label="Vorherige Seite"><svg class="i"><use href="#i-back"/></svg></button>
+    <span id="indTxt">1 / 1</span>
+    <button id="nextPg" aria-label="Nächste Seite"><svg class="i"><use href="#i-fwd"/></svg></button>
+  </div>
 </section>
 
 <!-- ============ DIALOG & TOAST ============ -->

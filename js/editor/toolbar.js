@@ -95,7 +95,7 @@ export function initToolbar() {
     savePref();
     toast(
       pref.finger
-        ? 'Finger zeichnet jetzt – zum Blättern zwischen den Seiten wischen'
+        ? 'Finger zeichnet jetzt – blättern mit ‹ › unten'
         : 'Finger blättert, nur der Stift zeichnet',
     );
   };

@@ -1,25 +1,42 @@
 /* Seiten: aktuelle Seite bestimmen, einfügen, löschen */
 import { $ } from '../util.js';
 import { state, dirty } from '../store.js';
-import { dialog, toast } from '../ui.js';
+import { dialog, dialogOpen, toast } from '../ui.js';
 import { makePage } from '../model.js';
 import { sc, view } from './view.js';
-import { buildPages } from './editor.js';
+import { buildPages, pageLeft } from './editor.js';
 import { push } from './history.js';
 import { renderTpl, closeMenu } from './toolbar.js';
 
-/** Bestimmt die aktuelle Seite (die bei 40 % der Höhe) und aktualisiert die Anzeige. */
+/** Bestimmt die aktuelle Seite (der Slot in der Bildschirmmitte) und aktualisiert die Anzeige. */
 export function updCur() {
   const book = state.book;
   if (!book) return;
-  const mid = sc.getBoundingClientRect().top + sc.clientHeight * 0.4;
-  let best = 0;
-  view.pageEls.forEach((d, i) => {
-    if (d.getBoundingClientRect().top <= mid) best = i;
-  });
-  view.cur = Math.min(best, book.pages.length - 1);
-  $('#ind').textContent = `${view.cur + 1} / ${book.pages.length}`;
+  const n = book.pages.length;
+  const i = Math.floor((sc.scrollLeft + sc.clientWidth / 2) / (view.slotW || sc.clientWidth));
+  view.cur = Math.max(0, Math.min(i, n - 1));
+  $('#indTxt').textContent = `${view.cur + 1} / ${n}`;
+  $('#prevPg').disabled = view.cur === 0;
+  $('#nextPg').disabled = view.cur === n - 1;
   renderTpl();
+}
+
+/**
+ * Zeigt nach dem Neuaufbau (Einfügen, Löschen, Rückgängig) Seite `i` von ihrem Anfang an.
+ */
+export function showPage(i) {
+  view.cur = Math.max(0, Math.min(i, state.book.pages.length - 1));
+  view.shown = view.cur;
+  buildPages();
+  sc.scrollTop = 0;
+  updCur();
+}
+
+/** Blättert zu Seite `i`. */
+export function goTo(i, smooth = true) {
+  const n = state.book.pages.length;
+  i = Math.max(0, Math.min(i, n - 1));
+  sc.scrollTo({ left: pageLeft(i), behavior: smooth ? 'smooth' : 'auto' });
 }
 
 /** Fügt an Index `i` eine leere Seite mit dem Papier der aktuellen Seite ein. */
@@ -30,10 +47,7 @@ export function addPage(i) {
   push({ k: 'addpg', i, pg });
   buildPages();
   dirty();
-  requestAnimationFrame(() => {
-    view.pageEls[i].scrollIntoView({ block: 'start', behavior: 'smooth' });
-    updCur();
-  });
+  requestAnimationFrame(() => goTo(i));
 }
 
 export async function delPage() {
@@ -56,13 +70,13 @@ export async function delPage() {
   const pg = book.pages[i];
   book.pages.splice(i, 1);
   push({ k: 'delpg', i, pg });
-  buildPages();
+  showPage(i);
   dirty();
-  updCur();
 }
 
 export function initPages() {
   let raf = 0;
+  let settleT = 0;
   sc.addEventListener(
     'scroll',
     () => {
@@ -71,7 +85,26 @@ export function initPages() {
           raf = 0;
           updCur();
         });
+      // Kommt das Blättern auf einer anderen Seite zur Ruhe, an deren Anfang springen
+      clearTimeout(settleT);
+      settleT = setTimeout(() => {
+        if (!state.book || view.drawing || view.cur === view.shown) return;
+        view.shown = view.cur;
+        // sofort, nicht weich: sonst verschiebt sich die Seite, wenn man gleich zu schreiben beginnt.
+        // Nur setzen, wenn nötig – jede Zuweisung bricht eine laufende Scroll-Animation ab.
+        if (sc.scrollTop) sc.scrollTop = 0;
+      }, 200);
     },
     { passive: true },
   );
+  $('#prevPg').onclick = () => goTo(view.cur - 1);
+  $('#nextPg').onclick = () => goTo(view.cur + 1);
+  addEventListener('keydown', (e) => {
+    if (!state.book || dialogOpen() || view.drawing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('input')) return;
+    if (e.key === 'ArrowLeft') goTo(view.cur - 1);
+    else if (e.key === 'ArrowRight') goTo(view.cur + 1);
+    else return;
+    e.preventDefault();
+  });
 }
