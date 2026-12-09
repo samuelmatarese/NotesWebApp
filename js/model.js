@@ -4,6 +4,8 @@
  *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
  *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
  * `imgs` fehlt bei älteren Seiten (= keine Bilder).
+ * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 statt 8 Byte pro Zahl, gemessen etwa ein Drittel des Speichers), in Sicherungen
+ * ein normales Zahlen-Array (`toBackup`, gerundet). Ältere Seiten mit Arrays wandelt `loadPages()` um.
  *
  * Wichtig: Ändert sich das Modell, müssen alte Hefte und Sicherungen weiter laden.
  */
@@ -21,8 +23,21 @@ export const makeBook = (title, color, tpl) => ({
   pages: [makePage(tpl)],
 });
 
+/** Punkte als kompaktes Float32Array (im Speicher und in IndexedDB) */
+export const toPts = (a) => (a instanceof Float32Array ? a : Float32Array.from(a));
+
+/** Punkte für JSON: normales Array; Lage auf 0.01, Druck auf 0.001 gerundet (Float32 hätte sonst lange Nachkommastellen) */
+const ptsJson = (a) => Array.from(a, (v, i) => (i % 3 === 2 ? Math.round(v * 1000) / 1000 : Math.round(v * 100) / 100));
+
 /** Heft im Sicherungsformat (mit geladenen Seiten, ohne interne Felder wie pageIds) */
-const full = (b) => ({ id: b.id, title: b.title, color: b.color, tpl: b.tpl, updated: b.updated, pages: b.pages });
+const full = (b) => ({
+  id: b.id,
+  title: b.title,
+  color: b.color,
+  tpl: b.tpl,
+  updated: b.updated,
+  pages: b.pages.map((p) => ({ ...p, strokes: p.strokes.map((s) => ({ ...s, pts: ptsJson(s.pts) })) })),
+});
 
 /** Sicherungsformat (.json) */
 export const toBackup = (book) => JSON.stringify({ app: 'hefte', v: 1, book: full(book) });
@@ -32,6 +47,9 @@ export const toBackupAll = (books) => JSON.stringify({ app: 'hefte', v: 1, at: D
 
 const num = (x) => typeof x === 'number' && isFinite(x);
 
+// Punkte: endlich und in einem vernünftigen Bereich (sonst Infinity als Float32 bzw. endloses Abtasten in render.js)
+const ptNum = (x) => num(x) && Math.abs(x) <= 1e5;
+
 const validStroke = (s) =>
   s &&
   (s.t === 'pen' || s.t === 'hl') &&
@@ -40,7 +58,7 @@ const validStroke = (s) =>
   Array.isArray(s.pts) &&
   s.pts.length >= 3 &&
   s.pts.length % 3 === 0 &&
-  s.pts.every(num);
+  s.pts.every(ptNum);
 
 // nur eingebettete JPEG/PNG (keine externen Adressen, damit die App offline und privat bleibt)
 const IMG_SRC = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -64,7 +82,7 @@ function cleanBook(src, keepId) {
       tpl: TPL[p && p.tpl] ? p.tpl : 'blank',
       strokes: (Array.isArray(p && p.strokes) ? p.strokes : [])
         .filter(validStroke)
-        .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: s.pts })),
+        .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: toPts(s.pts) })),
       imgs: (Array.isArray(p && p.imgs) ? p.imgs : [])
         .filter(validImg)
         .map((m) => ({ id: uid(), src: m.src, x: m.x, y: m.y, w: m.w, h: m.h })),

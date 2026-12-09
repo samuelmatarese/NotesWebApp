@@ -9,6 +9,7 @@ import { push } from './history.js';
 import { closeMenu } from './toolbar.js';
 import { shapePts, recognize } from './shapes.js';
 import { imgDown, imgMove, imgUp, grabs } from './images.js';
+import { toPts } from '../model.js';
 
 // Eine gemeinsame Live-Canvas für den aktiven Strich
 const live = document.createElement('canvas');
@@ -181,6 +182,8 @@ function onUp(e) {
   clearTimeout(holdT);
   // Formen-Werkzeug: nur angetippt, ohne zu ziehen → nichts zeichnen
   if (shape && Math.hypot(shape.b[0] - shape.a[0], shape.b[1] - shape.a[1]) < 3) st = null;
+  // fertiger Strich: Punkte kompakt ablegen (während des Zeichnens wächst ein normales Array)
+  if (st) st = { ...st, pts: toPts(st.pts) };
   if (st) {
     p.strokes.push(st);
     push({ k: 'add', p, st });
