@@ -40,11 +40,17 @@
   <header class="lh">
     <h1>Hefte</h1>
     <button class="btn" id="impBtn">Sicherung laden</button>
+    <button class="btn" id="bakBtn">Alle sichern</button>
     <button class="btn pri" id="newBtn"><svg class="i"><use href="#i-plus"/></svg>Neues Heft</button>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
   </header>
+  <div class="hint" id="bakHint" hidden>
+    <span id="bakTxt"></span>
+    <button class="btn" id="bakLater">Später</button>
+    <button class="btn pri" id="bakNow">Jetzt sichern</button>
+  </div>
   <div class="grid" id="grid"></div>
-  <p class="note" id="libNote">Deine Hefte werden nur in diesem Browser auf diesem Gerät gespeichert. Speichere wichtige Hefte ab und zu als Sicherung (im Heft unter ⋯).</p>
+  <p class="note" id="libNote">Deine Hefte werden nur in diesem Browser auf diesem Gerät gespeichert. Sichere sie ab und zu mit «Alle sichern», z. B. in iCloud Drive («In Dateien sichern»). Mit «Sicherung laden» holst du sie zurück.</p>
 </section>
 
 <!-- ============ EDITOR ============ -->

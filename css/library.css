@@ -4,6 +4,9 @@
 .lh h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.05;font-weight:700;flex:1 1 auto}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--bar);border:1px solid var(--line);font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px max(5vw,20px) 0;padding:12px 12px 12px 16px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font-weight:500}
+.hint[hidden]{display:none}
+.hint span{flex:1 1 220px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:32px 24px;padding:24px max(5vw,20px) 24px}
 .book{display:flex;flex-direction:column;gap:10px}
 .cover{position:relative;aspect-ratio:3/4;width:100%;border-radius:6px 14px 14px 6px;background:linear-gradient(90deg,rgb(0 0 0/.28) 0 9%,rgb(255 255 255/.12) 9% 10.5%,transparent 10.5%),var(--c);box-shadow:0 1px 0 rgb(255 255 255/.25) inset,0 10px 24px -8px rgb(0 0 0/.35),0 2px 4px rgb(0 0 0/.12);transition:transform .15s}

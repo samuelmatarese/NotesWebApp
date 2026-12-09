@@ -38,6 +38,29 @@ export async function saveFile(name, blob) {
   }
 }
 
+/**
+ * Teilt eine Datei über das Teilen-Menü (iPad: «In Dateien sichern» → iCloud Drive).
+ * Ohne Teilen-Menü wird heruntergeladen. Liefert false bei Abbruch oder Fehler.
+ */
+export async function shareFile(file) {
+  if (navigator.canShare && navigator.share) {
+    let ok = false;
+    try {
+      ok = navigator.canShare({ files: [file] });
+    } catch {}
+    if (ok)
+      try {
+        await navigator.share({ files: [file] });
+        return true;
+      } catch (e) {
+        if (!e || e.name !== 'AbortError') toast('Teilen nicht möglich – bitte nochmals versuchen');
+        return false;
+      }
+  }
+  await saveFile(file.name, file);
+  return true;
+}
+
 let pdfLib = null;
 
 /** Lädt jsPDF einmalig aus `vendor/jspdf/` und liefert `window.jspdf`. */

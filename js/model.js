@@ -22,6 +22,9 @@ export const makeBook = (title, color, tpl) => ({
 /** Sicherungsformat (.json) */
 export const toBackup = (book) => JSON.stringify({ app: 'hefte', v: 1, book });
 
+/** Gesamtsicherung aller Hefte; `at` = Zeitpunkt der Sicherung */
+export const toBackupAll = (books) => JSON.stringify({ app: 'hefte', v: 1, at: Date.now(), books });
+
 const num = (x) => typeof x === 'number' && isFinite(x);
 
 const validStroke = (s) =>
@@ -34,20 +37,17 @@ const validStroke = (s) =>
   s.pts.length % 3 === 0 &&
   s.pts.every(num);
 
-/**
- * Liest eine Sicherung, prüft und bereinigt alles und vergibt neue IDs.
- * Wirft einen Fehler, wenn die Datei kein Heft enthält.
- */
-export function fromBackup(text) {
-  const j = JSON.parse(text);
-  const src = j.book || j;
-  if (!Array.isArray(src.pages)) throw new Error('Keine Heft-Sicherung');
+/** Prüft und bereinigt ein Heft aus einer Sicherung (neue Seiten-IDs). Liefert null, wenn es keines ist. */
+function cleanBook(src, keepId) {
+  if (!src || !Array.isArray(src.pages)) return null;
+  const okId = keepId && typeof src.id === 'string' && /^[\w-]{1,60}$/.test(src.id);
   const b = {
-    id: uid(),
+    id: okId ? src.id : uid(),
     title: String(src.title || 'Importiertes Heft').slice(0, 80),
     color: HEX.test(src.color) ? src.color : COVERS[0],
     tpl: TPL[src.tpl] ? src.tpl : 'lined',
-    updated: Date.now(),
+    // unverändert übernehmen (auch bei abweichender Uhr), sonst erkennt ein erneuter Import das Heft nicht
+    updated: keepId && num(src.updated) && src.updated > 0 ? src.updated : Date.now(),
     pages: src.pages.map((p) => ({
       id: uid(),
       tpl: TPL[p && p.tpl] ? p.tpl : 'blank',
@@ -58,4 +58,25 @@ export function fromBackup(text) {
   };
   if (!b.pages.length) b.pages.push(makePage(b.tpl));
   return b;
+}
+
+/**
+ * Liest eine Sicherung: ein einzelnes Heft (`book` oder das Heft selbst) oder alle Hefte (`books`).
+ * Bei einer Gesamtsicherung behalten die Hefte ihre ID und ihr Änderungsdatum, damit ein erneuter
+ * Import sie wiedererkennt. Einzelne Hefte bekommen wie bisher eine neue ID.
+ * Wirft einen Fehler, wenn die Datei kein gültiges Heft enthält.
+ * @returns {{ all: boolean, at: number, books: object[] }}
+ */
+export function readBackup(text) {
+  const j = JSON.parse(text);
+  const all = !!j && Array.isArray(j.books);
+  const books = (all ? j.books : [j && j.book ? j.book : j]).map((b) => cleanBook(b, all)).filter(Boolean);
+  if (!books.length) throw new Error('Keine Heft-Sicherung');
+  // doppelte IDs innerhalb der Datei: nur das erste behalten
+  const seen = new Set();
+  return {
+    all,
+    at: all && num(j.at) ? j.at : 0,
+    books: books.filter((b) => !seen.has(b.id) && seen.add(b.id)),
+  };
 }

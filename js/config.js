@@ -34,6 +34,10 @@ export const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2];
 
 export const HEX = /^#[0-9a-f]{6}$/i;
 
+/** Erinnerung an die Gesamtsicherung: nach so vielen Tagen mit Änderungen; «Später» vertagt um so viele Tage */
+export const BACKUP_EVERY_DAYS = 7;
+export const BACKUP_SNOOZE_DAYS = 1;
+
 /** Maximale Länge des Undo-Stacks */
 export const UNDO_MAX = 300;
 
