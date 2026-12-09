@@ -10,20 +10,21 @@
 ## Aufbau
 - **Kein Build-Schritt, kein Framework.** `index.html` enthält nur das Markup und bindet `css/*.css` und `js/main.js` (als `type="module"`) ein. Die Browser laden die ES-Module direkt. Diesen Ansatz beibehalten, ausser der Nutzer will etwas anderes.
 - Dateien (Details im README):
-  - `css/`: `base.css`, `library.css`, `editor.css`, `dialog.css`
+  - `css/`: `fonts.css`, `base.css`, `library.css`, `editor.css`, `dialog.css`
+  - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`, `vendor/` (siehe «Offline / PWA»)
   - `js/`: `main.js` (Einstieg), `config.js` (Konstanten), `util.js`, `prefs.js`, `store.js` (IndexedDB + Zustand `state.books`/`state.book`, `dirty()`/`flush()`), `model.js` (Heft anlegen, Sicherung lesen/schreiben), `ui.js` (`toast()`, `dialog()`), `files.js` (Downloads, jsPDF), `library.js`
   - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `export.js`
 - Jedes Modul mit Event-Listenern exportiert eine `initX()`-Funktion, die `main.js` aufruft. Zwischen den Editor-Modulen gibt es zirkuläre Importe; das ist in Ordnung, solange auf oberster Ebene eines Moduls keine Funktionen anderer Module aufgerufen werden.
 - ES-Module laden nicht über `file://`. Lokal mit `python3 -m http.server` testen.
 - `.nojekyll` verhindert, dass GitHub Pages Jekyll anwendet.
-- Externe Abhängigkeiten (bewusst behalten, der Nutzer findet sie in Ordnung):
-  - Google Fonts «Figtree» (`fonts.googleapis.com`), bei Ausfall greift die Systemschrift
-  - jsPDF 2.5.1 von cdnjs, wird **nur beim PDF-Export** nachgeladen
+- **Keine externen Abhängigkeiten zur Laufzeit** (wegen Offline-Nutzung):
+  - Schrift «Figtree» liegt in `fonts/` (woff2, latin, 400–700, SIL OFL, eingebunden über `css/fonts.css`)
+  - jsPDF 2.5.1 liegt in `vendor/jspdf/` (MIT) und wird **nur beim PDF-Export** nachgeladen
+- **Offline / PWA:** `manifest.webmanifest` (Name, Farben, Icons in `icons/`, Quelle `icons/icon.svg`), `sw.js` als Service Worker. Im Repo hat `sw.js` die Platzhalter `VERSION = 'dev'` und `FILES = []`: dann lädt er zuerst aus dem Netz (lokales Entwickeln). `scripts/build.mjs` setzt beim Deployment die Commit-Version und die Liste aller Dateien ein: dann werden beim Installieren alle Dateien in den Cache `hefte-<Version>` geladen und danach aus dem Cache geliefert (Cache-first). Eine neue Version löscht beim Aktivieren die alten Caches; die Seite zeigt dann «Update geladen – aktiv beim nächsten Öffnen». **Neue Dateien oder Ordner der App** müssen in `ENTRIES` in `scripts/build.mjs` stehen, sonst fehlen sie online und offline.
 - `window.claude.use('downloads')` (in `files.js`) stammt aus der ursprünglichen Claude-Artifact-Vorschau. Auf GitHub Pages existiert das nicht, dann greift der Fallback `<a download>`. Der Code ist harmlos und kann bleiben oder entfernt werden.
 
 ## Pipeline
-- `.github/workflows/deploy.yml`: Bei jedem Push und Pull Request läuft `node scripts/check.mjs` (Syntax aller Module, relative Importe/Exporte, lokale Verweise in `index.html`). Bei einem Push auf `main` werden `index.html`, `.nojekyll`, `css/` und `js/` auf GitHub Pages veröffentlicht.
-- Neue Ordner mit Dateien für die Web-App müssen im Schritt «Nur die Dateien der Web-App einpacken» ergänzt werden.
+- `.github/workflows/deploy.yml`: Bei jedem Push und Pull Request laufen `node scripts/check.mjs` (Syntax aller Module und von `sw.js`, relative Importe/Exporte, Verweise in `index.html`, Manifest-Icons, `url(…)` im CSS, Platzhalter in `sw.js`) und ein Probe-Build. Bei einem Push auf `main` baut `node scripts/build.mjs _site <commit>` die Seite und veröffentlicht sie auf GitHub Pages.
 
 ## Datenmodell & Speicherung
 - Speicherung in **IndexedDB**: Datenbank `hefte`, Store `books`, keyPath `id`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
@@ -54,7 +55,7 @@
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben, 3 Stärken, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, JSON-Import.
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben, 3 Stärken, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, JSON-Import.
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 
@@ -65,7 +66,6 @@ Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwa
 - Formen erkennen (gerade Linien, Kreise)
 - Text-Boxen, Bilder einfügen
 - Suche und Ordner in der Bibliothek
-- Web App Manifest und Service Worker für eine echte Offline-Nutzung bzw. PWA
 
 ## Arbeitsweise
 - Änderungen im passenden Modul unter `js/` bzw. `css/`. Vor dem Commit `node scripts/check.mjs` ausführen.

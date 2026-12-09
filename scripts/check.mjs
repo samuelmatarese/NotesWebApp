@@ -2,6 +2,8 @@
 //  1. JS-Syntax aller Module (node --check)
 //  2. Jeder relative Import zeigt auf eine existierende Datei, die den Namen auch exportiert
 //  3. Alle lokalen Dateien, die index.html einbindet, existieren
+//  4. Icons im Manifest und url(…) im CSS existieren
+//  5. sw.js hat die Platzhalter, die scripts/build.mjs ersetzt
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -15,7 +17,7 @@ const walk = (dir) =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
-const jsFiles = walk(join(root, 'js')).filter((f) => f.endsWith('.js'));
+const jsFiles = [...walk(join(root, 'js')).filter((f) => f.endsWith('.js')), join(root, 'sw.js')];
 
 // 1. Syntax
 for (const f of jsFiles) {
@@ -61,8 +63,20 @@ for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) {
   if (!existsSync(join(root, m[1]))) errors.push(`index.html: «${m[1]}» existiert nicht`);
 }
 
+// 4. Icons im Manifest und Dateien, auf die das CSS verweist (z. B. Schriften)
+const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+for (const i of manifest.icons) if (!existsSync(join(root, i.src))) errors.push(`manifest: Icon «${i.src}» existiert nicht`);
+for (const f of walk(join(root, 'css')))
+  for (const m of readFileSync(f, 'utf8').matchAll(/url\((?!['"]?data:)['"]?([^'")]+)/g))
+    if (!existsSync(resolve(dirname(f), m[1]))) errors.push(`${relative(root, f)}: «${m[1]}» existiert nicht`);
+
+// 5. Service Worker: Platzhalter für scripts/build.mjs vorhanden
+const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+if (!sw.includes("const VERSION = 'dev';") || !sw.includes('const FILES = [];'))
+  errors.push('sw.js: Platzhalter «const VERSION = \'dev\';» / «const FILES = [];» fehlen');
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK: ${jsFiles.length} JS-Module geprüft, index.html-Verweise vorhanden.`);
+console.log(`OK: ${jsFiles.length} JS-Dateien geprüft, Verweise in index.html, Manifest und CSS vorhanden.`);

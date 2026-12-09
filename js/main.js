@@ -9,6 +9,7 @@ import { initToolbar } from './editor/toolbar.js';
 import { initInput } from './editor/input.js';
 import { initSwipe } from './editor/swipe.js';
 import { initExport } from './editor/export.js';
+import { toast } from './ui.js';
 
 initStore();
 initLibrary();
@@ -19,6 +20,17 @@ initToolbar();
 initInput();
 initSwipe();
 initExport();
+
+/** Service Worker für die Offline-Nutzung (sw.js) */
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  // War die Seite schon von einem Service Worker gesteuert, ist ein Wechsel ein Update
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) toast('Update geladen – aktiv beim nächsten Öffnen');
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 async function start() {
   try {
@@ -36,3 +48,4 @@ async function start() {
 }
 
 start();
+registerSW();
