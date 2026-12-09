@@ -21,8 +21,14 @@ export const HL = ['#ffe14d', '#7cf0a0', '#ff8fc7', '#7cc8ff', '#ffb347'];
 /** Papierarten: Schlüssel → Bezeichnung */
 export const TPL = { blank: 'Leer', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte' };
 
-/** Strichstärken pro Werkzeug (je drei Stufen) */
+/** Strichstärken pro Werkzeug: drei Schnellwahl-Stufen (Seiteneinheiten, Seite 1000 breit) */
 export const SIZES = { pen: [1.8, 3.2, 6], hl: [14, 22, 34], er: [8, 18, 36] };
+
+/** Bereich und Schrittweite des Schiebereglers für die Stärke: [min, max, Schritt] */
+export const WIDTH_RANGE = { pen: [0.6, 16, 0.1], hl: [6, 70, 1], er: [4, 90, 1] };
+
+/** Höchstens so viele eigene Farben pro Werkzeug (die älteste fällt weg) */
+export const CUSTOM_MAX = 6;
 
 export const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2];
 

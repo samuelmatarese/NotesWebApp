@@ -9,6 +9,7 @@ import { initToolbar } from './editor/toolbar.js';
 import { initInput } from './editor/input.js';
 import { initSwipe } from './editor/swipe.js';
 import { initExport } from './editor/export.js';
+import { initPicker } from './editor/picker.js';
 import { toast } from './ui.js';
 
 initStore();
@@ -20,6 +21,7 @@ initToolbar();
 initInput();
 initSwipe();
 initExport();
+initPicker();
 
 /** Service Worker für die Offline-Nutzung (sw.js) */
 function registerSW() {

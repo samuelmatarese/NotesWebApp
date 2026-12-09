@@ -22,6 +22,8 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-slide" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8 4 20z"/><path d="M13.5 7.3l3.2 3.2"/></symbol>
@@ -77,6 +79,18 @@
       <button class="mi" id="mPng">Seite als Bild (PNG)</button>
       <button class="mi" id="mPdf">Heft als PDF</button>
       <button class="mi" id="mJson">Sicherung speichern (.json)</button>
+    </div>
+    <div class="pop pk" id="colPop" hidden>
+      <div class="pkh"><span id="pkTitle">Eigene Farbe</span></div>
+      <div class="wheel"><canvas id="wheel" width="440" height="440"></canvas><i id="wheelDot"></i></div>
+      <label class="ms"><span>Helligkeit</span><input type="range" class="rng" id="valR" min="0" max="100"></label>
+      <div class="pkr"><i id="pkPrev"></i><input id="hexIn" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Farbcode"></div>
+      <div class="btns"><button class="dan" id="pkDel">Löschen</button><button class="pri" id="pkOk">Übernehmen</button></div>
+    </div>
+    <div class="pop pk" id="sizePop" hidden>
+      <div class="pkh"><span id="wTitle">Stärke</span><output id="wv"></output></div>
+      <input type="range" class="rng" id="wR" aria-label="Stärke">
+      <canvas id="wPrev"></canvas>
     </div>
   </div>
   <div id="sc"><div class="inner" id="inner"></div></div>

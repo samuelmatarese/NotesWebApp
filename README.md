@@ -38,6 +38,7 @@ js/                   ES-Module, direkt vom Browser geladen
     history.js        Rückgängig / Wiederholen
     pages.js          Seiten einfügen, löschen, aktuelle Seite
     toolbar.js        Werkzeugleiste und Menü
+    picker.js         Farbrad (eigene Farben) und Schieberegler (Stärke)
     export.js         PNG, PDF, JSON
 scripts/check.mjs     Prüfskript (Syntax, Importe, Verweise) für die Pipeline
 scripts/build.mjs     Baut _site/ fürs Deployment und setzt Version und Dateiliste in sw.js ein

@@ -13,7 +13,7 @@
   - `css/`: `fonts.css`, `base.css`, `library.css`, `editor.css`, `dialog.css`
   - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`, `vendor/` (siehe «Offline / PWA»)
   - `js/`: `main.js` (Einstieg), `config.js` (Konstanten), `util.js`, `prefs.js`, `store.js` (IndexedDB + Zustand `state.books`/`state.book`, `dirty()`/`flush()`), `model.js` (Heft anlegen, Sicherung lesen/schreiben), `ui.js` (`toast()`, `dialog()`), `files.js` (Downloads, jsPDF), `library.js`
-  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `export.js`
+  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `picker.js` (Farbrad für eigene Farben, Schieberegler für die Stärke), `export.js`
 - Jedes Modul mit Event-Listenern exportiert eine `initX()`-Funktion, die `main.js` aufruft. Zwischen den Editor-Modulen gibt es zirkuläre Importe; das ist in Ordnung, solange auf oberster Ebene eines Moduls keine Funktionen anderer Module aufgerufen werden.
 - ES-Module laden nicht über `file://`. Lokal mit `python3 -m http.server` testen.
 - `.nojekyll` verhindert, dass GitHub Pages Jekyll anwendet.
@@ -28,7 +28,8 @@
 
 ## Datenmodell & Speicherung
 - Speicherung in **IndexedDB**: Datenbank `hefte`, Store `books`, keyPath `id`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
-- Einstellungen (Werkzeug, Farben, Stärken, Zoom, Finger-Modus) liegen in `localStorage` unter `hefte-pref`.
+- Einstellungen liegen in `localStorage` unter `hefte-pref`: `tool`, `colors` (gewählte Farbe pro Werkzeug), `width` (Stärke pro Werkzeug in Seiteneinheiten, Bereich `WIDTH_RANGE`; beim Radierer der Radius), `custom` (eigene Farben für `pen`/`hl`, max. `CUSTOM_MAX`), `zoom`, `finger`. `prefs.js` prüft beim Laden alle Werte; ältere Einstellungen mit `size` (Index der drei Stufen) werden in `width` übernommen.
+- Eigene Farben und Stärken gehören zum Gerät, nicht zum Heft. Im Heft steht pro Strich ohnehin `c` und `w`, daher keine Änderung am Datenmodell.
 - Ein Heft sieht so aus:
   ```js
   { id, title, color /*#rrggbb*/, tpl /*Standard-Papier*/, updated /*ms*/,
@@ -55,7 +56,7 @@
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben, 3 Stärken, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, JSON-Import.
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF und JSON, JSON-Import.
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 
