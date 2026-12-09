@@ -42,10 +42,10 @@
 - **Pencil-Eingabe** läuft über Pointer Events: `pointerType === 'pen'` zeichnet, `mouse` auch. `touch` zeichnet nur, wenn «Mit Finger zeichnen» an ist, sonst scrollt der Finger (das ist die Handballen-Erkennung).
 - `touchstart` mit `passive:false` ruft `preventDefault()` auf, wenn `touchType === 'stylus'`, damit Safari beim Schreiben nicht scrollt. `touchmove` wird blockiert, solange gezeichnet wird.
 - `getCoalescedEvents()` liefert zusätzliche Punkte, wenn verfügbar.
-- Der Stift hat eine variable Breite (`wid()`, abhängig vom Druck). Er wird als **eine gefüllte Form** gezeichnet (`penPath()` in `render.js`): Mittellinie mit Quadratkurven über Mittelpunkte glätten und dicht abtasten, Druck glätten, dann Umriss (rechte Kante hin, linke zurück) plus Kreise an den Enden und an Kehren, die enger sind als der Strich breit ist (Füllregel «nonzero»). Die Formen werden pro Strich in einer `WeakMap` zwischengespeichert. Ein fertiger Stiftstrich wird nur obendrauf gezeichnet (`drawOnPage`), die Seite wird nicht neu aufgebaut.
+- Der Stift hat eine variable Breite (`wid()`, abhängig vom Druck). Er wird als **eine gefüllte Form** gezeichnet (`penPath()` in `render.js`): Mittellinie mit Quadratkurven über Mittelpunkte glätten und dicht abtasten, Druck glätten, dann Umriss (rechte Kante hin, linke zurück) plus Kreise an den Enden und an Kehren mit Krümmungsradius < 1.5 × halbe Strichbreite (Füllregel «nonzero»). Die Formen werden pro Strich in einer `WeakMap` zwischengespeichert (Schlüssel: Punktanzahl + letzter Druckwert) und beim Schliessen eines Hefts verworfen. Ein fertiger Stiftstrich wird nur obendrauf gezeichnet (`drawOnPage`), die Seite wird nicht neu aufgebaut.
 - Der Marker zeichnet mit `multiply` und Alpha 0.38, immer **unter** der Tinte.
 - **Speicher-Schutz für iPad:** Canvas-Inhalte werden nur für sichtbare Seiten angelegt (IntersectionObserver, rootMargin 800px). Unsichtbare Seiten werden auf 0×0 gesetzt. Die Canvas-Auflösung (`canvasScale()`) ist Pixeldichte × Pinch-Zoom, begrenzt auf 3× und 16 Mio. Pixel pro Canvas. Nach einem Pinch-Zoom werden die sichtbaren Seiten neu gerendert. Für den aktiven Strich gibt es **eine** gemeinsame Live-Canvas.
-- Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment).
+- Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment, mit der maximalen gezeichneten Strichbreite).
 - Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
 - Safari auf dem iPad gibt `<button>` eigenes Padding. `base.css` setzt das zurück, sonst sitzen Icons und Auswahlringe schief. Prüfen lässt sich das nur auf echtem Safari, Chromium zeigt den Fehler nicht.
@@ -68,3 +68,9 @@ Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwa
 ## Arbeitsweise
 - Änderungen im passenden Modul unter `js/` bzw. `css/`. Vor dem Commit `node scripts/check.mjs` ausführen.
 - Nicht direkt auf `main` pushen: Branch anlegen und Pull Request öffnen. Ein Merge auf `main` deployt über die Pipeline automatisch auf GitHub Pages.
+- **Nach jedem Pull Request, den Claude erstellt, immer ohne Nachfrage** (vom Nutzer so gewünscht):
+  1. Review der PR durchführen (Skill `code-review` mit der PR-URL, Stufe `high`).
+  2. Gefundene Probleme beheben, testen (`node scripts/check.mjs` und im Browser), auf den PR-Branch pushen. Was sich nur auf einem echten iPad prüfen lässt, nicht raten, sondern im PR und in der Antwort erwähnen.
+  3. Warten, bis die Prüfung der Pipeline («Prüfen & Deployen» → «Prüfen») grün ist. Schlägt sie fehl: beheben, nicht übergehen.
+  4. Die PR auf `main` mergen (Merge-Commit). Danach deployt die Pipeline automatisch.
+  5. Dem Nutzer kurz berichten: Funde, was behoben wurde, was offen bleibt.

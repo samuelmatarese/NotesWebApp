@@ -6,7 +6,7 @@ import { state, dirty, flush } from '../store.js';
 import { dialog } from '../ui.js';
 import { renderLib } from '../library.js';
 import { sc, inner, view } from './view.js';
-import { drawPage } from './render.js';
+import { drawPage, clearPathCache } from './render.js';
 import { resetHistory } from './history.js';
 import { addPage, updCur } from './pages.js';
 import { renderTools, closeMenu } from './toolbar.js';
@@ -49,6 +49,7 @@ function closeBook() {
   io.disconnect();
   inner.innerHTML = '';
   view.pageEls = [];
+  clearPathCache();
   $('#ed').hidden = true;
   $('#lib').hidden = false;
   renderLib();

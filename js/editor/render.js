@@ -82,8 +82,11 @@ function drawTpl(x, t) {
   x.restore();
 }
 
-/** Strichbreite abhängig vom Druck (nur beim Stift). */
-const wid = (s, p) => (s.t === 'hl' ? s.w : s.w * (0.35 + p * 1.1));
+/** Strichbreite abhängig vom Druck (nur beim Stift). Nie negativ, auch bei fehlerhaften Importen. */
+const wid = (s, p) => Math.max(0, s.t === 'hl' ? s.w : s.w * (0.35 + p * 1.1));
+
+/** Grösste Breite, die ein Strich bei vollem Druck erreicht (für den Radierer). */
+const maxWid = (s) => Math.max(0, s.t === 'hl' ? s.w : s.w * 1.45);
 
 export function drawStroke(x, s) {
   const a = s.pts;
@@ -121,20 +124,27 @@ export function drawStroke(x, s) {
  *  1. Mittellinie glätten (Quadratkurven von Mittelpunkt zu Mittelpunkt) und dicht abtasten
  *  2. Druck glätten, daraus pro Stützpunkt den Radius (halbe Strichbreite)
  *  3. Umriss: rechte Kante hin, linke Kante zurück, runde Kappen an den Enden
- * An sehr engen Kehren (Krümmungsradius < Strichbreite) überschlägt sich die innere Kante;
+ * An sehr engen Kehren (Krümmungsradius < 1.5 × halbe Strichbreite) überschlägt sich die innere Kante;
  * dort wird zusätzlich ein Kreis gefüllt, damit keine Lücke entsteht. Alle Teile haben denselben
  * Umlaufsinn, mit der Füllregel «nonzero» ergibt das ihre Vereinigung.
  */
 
-// Fertige Striche ändern sich nicht mehr: Form zwischenspeichern
-const cache = new WeakMap();
+// Fertige Striche ändern sich nicht mehr: Form zwischenspeichern.
+// Schlüssel: Punktanzahl und Druck des letzten Punktes (der kann sich beim Zeichnen noch ändern).
+let cache = new WeakMap();
+
+/** Gibt den Formen-Speicher frei (beim Schliessen eines Hefts). */
+export function clearPathCache() {
+  cache = new WeakMap();
+}
 
 function penPath(s) {
-  const n = s.pts.length / 3;
+  const n = s.pts.length;
+  const last = s.pts[n - 1];
   const hit = cache.get(s);
-  if (hit && hit.n === n) return hit.path;
+  if (hit && hit.n === n && hit.last === last) return hit.path;
   const path = buildPenPath(s);
-  cache.set(s, { n, path });
+  cache.set(s, { n, last, path });
   return path;
 }
 
@@ -252,7 +262,7 @@ function buildPenPath(s) {
     const cos = tx[i - 1] * tx[i + 1] + ty[i - 1] * ty[i + 1];
     const step = Math.hypot(c[i * 3 + 3] - c[i * 3 - 3], c[i * 3 + 4] - c[i * 3 - 2]);
     const turn = Math.acos(Math.max(-1, Math.min(1, cos)));
-    // Krümmungsradius ≈ Weg / Drehwinkel; kleiner als der Strichradius → Kehre
+    // Krümmungsradius ≈ Weg / Drehwinkel; kleiner als 1.5 × Strichradius → Kehre
     if (turn > 1e-3 && step / turn < c[i * 3 + 2] * 1.5) disc(i);
   }
   return path;
@@ -273,7 +283,7 @@ function segDist(px, py, ax, ay, bx, by) {
 export function hits(s, pt, r) {
   const a = s.pts;
   const n = a.length / 3;
-  const rr = r + s.w / 2;
+  const rr = r + maxWid(s) / 2;
   if (n === 1) return Math.hypot(a[0] - pt.x, a[1] - pt.y) < rr;
   for (let i = 0; i < n - 1; i++)
     if (segDist(pt.x, pt.y, a[i * 3], a[i * 3 + 1], a[i * 3 + 3], a[i * 3 + 4]) < rr) return true;
