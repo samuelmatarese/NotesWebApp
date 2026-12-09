@@ -1,10 +1,10 @@
 /* Eingabe (Apple Pencil, Maus, optional Finger) über Pointer Events */
 import { PW, PH, SIZES } from '../config.js';
-import { dpr } from '../util.js';
+import { canvasScale } from '../util.js';
 import { pref } from '../prefs.js';
 import { dirty } from '../store.js';
 import { sc, view } from './view.js';
-import { drawPage, drawStroke, hits } from './render.js';
+import { drawPage, drawOnPage, drawStroke, hits } from './render.js';
 import { push } from './history.js';
 import { closeMenu } from './toolbar.js';
 
@@ -83,7 +83,7 @@ function onDown(e) {
   const pt = toPage(e, d.getBoundingClientRect());
   const drawing = (view.drawing = { id: e.pointerId, d, p: d._p, cursor: pt });
   if (live.parentNode !== d) d.appendChild(live);
-  const r = dpr();
+  const r = canvasScale(view.W, view.H);
   const w = Math.round(view.W * r);
   const h = Math.round(view.H * r);
   if (live.width !== w || live.height !== h) {
@@ -128,9 +128,13 @@ function onUp(e) {
     p.strokes.push(st);
     push({ k: 'add', p, st });
   } else if (er && er.list.length) push(er);
+  if (raf) {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
   lctx.setTransform(1, 0, 0, 1, 0, 0);
   lctx.clearRect(0, 0, live.width, live.height);
-  if (d._vis) drawPage(d);
+  if (d._vis) st ? drawOnPage(d, st) : drawPage(d);
   if (st || (er && er.list.length)) dirty();
 }
 

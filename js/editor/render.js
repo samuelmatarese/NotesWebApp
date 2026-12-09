@@ -1,12 +1,12 @@
 /* Zeichnen: Papier, Striche, Treffertest für den Radierer */
-import { PW, PH } from '../config.js';
-import { dpr } from '../util.js';
+import { PW, PH, SMOOTH_STEP } from '../config.js';
+import { canvasScale } from '../util.js';
 import { view } from './view.js';
 
 /** Zeichnet eine sichtbare Seite neu in ihre Canvas. */
 export function drawPage(d) {
   const c = d._c;
-  const r = dpr();
+  const r = canvasScale(view.W, view.H);
   const w = Math.round(view.W * r);
   const h = Math.round(view.H * r);
   if (c.width !== w || c.height !== h) {
@@ -25,6 +25,18 @@ export function drawPage(d) {
 export function refresh(p) {
   const d = view.pageEls.find((x) => x._p === p);
   if (d && d._vis) drawPage(d);
+}
+
+/**
+ * Zeichnet einen neuen Stiftstrich direkt auf die Seite, ohne sie ganz neu aufzubauen.
+ * (Marker brauchen ein Neuzeichnen, weil sie unter der Tinte liegen.)
+ */
+export function drawOnPage(d, s) {
+  const c = d._c;
+  if (!c.width || s.t !== 'pen') return drawPage(d);
+  const x = c.getContext('2d');
+  x.setTransform(c.width / PW, 0, 0, c.height / PH, 0, 0);
+  drawStroke(x, s);
 }
 
 /** Papier, dann Marker (unter der Tinte), dann Stift. */
@@ -70,17 +82,17 @@ function drawTpl(x, t) {
   x.restore();
 }
 
-/** Strichbreite abhängig vom Druck (nur beim Stift). */
-const wid = (s, p) => (s.t === 'hl' ? s.w : s.w * (0.35 + p * 1.1));
+/** Strichbreite abhängig vom Druck (nur beim Stift). Nie negativ, auch bei fehlerhaften Importen. */
+const wid = (s, p) => Math.max(0, s.t === 'hl' ? s.w : s.w * (0.35 + p * 1.1));
 
-/** Zeichnet einen Strich, geglättet mit Quadratkurven über Mittelpunkte. */
+/** Grösste Breite, die ein Strich bei vollem Druck erreicht (für den Radierer). */
+const maxWid = (s) => Math.max(0, s.t === 'hl' ? s.w : s.w * 1.45);
+
 export function drawStroke(x, s) {
   const a = s.pts;
   const n = a.length / 3;
   x.save();
   x.strokeStyle = x.fillStyle = s.c;
-  x.lineCap = 'round';
-  x.lineJoin = 'round';
   if (s.t === 'hl') {
     x.globalAlpha = 0.38;
     x.globalCompositeOperation = 'multiply';
@@ -89,10 +101,10 @@ export function drawStroke(x, s) {
     x.beginPath();
     x.arc(a[0], a[1], wid(s, a[2]) / 2, 0, 7);
     x.fill();
-    x.restore();
-    return;
-  }
-  if (s.t === 'hl') {
+  } else if (s.t === 'hl') {
+    // Marker: gleichmässige Breite, geglättet mit Quadratkurven über Mittelpunkte
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
     x.lineWidth = s.w;
     x.beginPath();
     x.moveTo(a[0], a[1]);
@@ -100,31 +112,160 @@ export function drawStroke(x, s) {
       x.quadraticCurveTo(a[i * 3], a[i * 3 + 1], (a[i * 3] + a[i * 3 + 3]) / 2, (a[i * 3 + 1] + a[i * 3 + 4]) / 2);
     x.lineTo(a[n * 3 - 3], a[n * 3 - 2]);
     x.stroke();
-    x.restore();
-    return;
+  } else {
+    x.fill(penPath(s));
   }
-  // Stift: jedes Segment einzeln, damit die Breite variieren kann
+  x.restore();
+}
+
+/* ---------- Stiftstrich als gefüllte Form ----------
+ * Statt viele Teilstücke mit unterschiedlicher Linienbreite zu zeichnen (sichtbare Stufen und
+ * Kanten), wird der Strich als eine einzige Fläche gefüllt:
+ *  1. Mittellinie glätten (Quadratkurven von Mittelpunkt zu Mittelpunkt) und dicht abtasten
+ *  2. Druck glätten, daraus pro Stützpunkt den Radius (halbe Strichbreite)
+ *  3. Umriss: rechte Kante hin, linke Kante zurück, runde Kappen an den Enden
+ * An sehr engen Kehren (Krümmungsradius < 1.5 × halbe Strichbreite) überschlägt sich die innere Kante;
+ * dort wird zusätzlich ein Kreis gefüllt, damit keine Lücke entsteht. Alle Teile haben denselben
+ * Umlaufsinn, mit der Füllregel «nonzero» ergibt das ihre Vereinigung.
+ */
+
+// Fertige Striche ändern sich nicht mehr: Form zwischenspeichern.
+// Schlüssel: Punktanzahl und Druck des letzten Punktes (der kann sich beim Zeichnen noch ändern).
+let cache = new WeakMap();
+
+/** Gibt den Formen-Speicher frei (beim Schliessen eines Hefts). */
+export function clearPathCache() {
+  cache = new WeakMap();
+}
+
+function penPath(s) {
+  const n = s.pts.length;
+  const last = s.pts[n - 1];
+  const hit = cache.get(s);
+  if (hit && hit.n === n && hit.last === last) return hit.path;
+  const path = buildPenPath(s);
+  cache.set(s, { n, last, path });
+  return path;
+}
+
+/** Tastet die geglättete Mittellinie ab: [x, y, r, x, y, r, …] */
+function centerline(s) {
+  const a = s.pts;
+  const n = a.length / 3;
+
+  // Druck glätten (gleitender Mittelwert), damit die Breite nicht zittert
+  const rad = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let cnt = 0;
+    for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) {
+      sum += a[j * 3 + 2];
+      cnt++;
+    }
+    rad[i] = wid(s, sum / cnt) / 2;
+  }
+
+  const out = [a[0], a[1], rad[0]];
+  const push = (x, y, r) => {
+    const l = out.length;
+    if (Math.abs(x - out[l - 3]) + Math.abs(y - out[l - 2]) < 0.05) out[l - 1] = r;
+    else out.push(x, y, r);
+  };
   let sx = a[0];
   let sy = a[1];
+  let sr = rad[0];
   for (let i = 1; i < n - 1; i++) {
     const cx = a[i * 3];
     const cy = a[i * 3 + 1];
-    const mx = (cx + a[i * 3 + 3]) / 2;
-    const my = (cy + a[i * 3 + 4]) / 2;
-    x.lineWidth = wid(s, a[i * 3 + 2]);
-    x.beginPath();
-    x.moveTo(sx, sy);
-    x.quadraticCurveTo(cx, cy, mx, my);
-    x.stroke();
-    sx = mx;
-    sy = my;
+    const cr = rad[i];
+    const ex = (cx + a[i * 3 + 3]) / 2;
+    const ey = (cy + a[i * 3 + 4]) / 2;
+    const er = (cr + rad[i + 1]) / 2;
+    const len = Math.hypot(cx - sx, cy - sy) + Math.hypot(ex - cx, ey - cy);
+    const m = Math.max(1, Math.ceil(len / SMOOTH_STEP));
+    for (let k = 1; k <= m; k++) {
+      const t = k / m;
+      const u = 1 - t;
+      const b0 = u * u;
+      const b1 = 2 * u * t;
+      const b2 = t * t;
+      push(b0 * sx + b1 * cx + b2 * ex, b0 * sy + b1 * cy + b2 * ey, b0 * sr + b1 * cr + b2 * er);
+    }
+    sx = ex;
+    sy = ey;
+    sr = er;
   }
-  x.lineWidth = wid(s, a[n * 3 - 1]);
-  x.beginPath();
-  x.moveTo(sx, sy);
-  x.lineTo(a[n * 3 - 3], a[n * 3 - 2]);
-  x.stroke();
-  x.restore();
+  // letztes Stück gerade zum Endpunkt
+  const lx = a[n * 3 - 3];
+  const ly = a[n * 3 - 2];
+  const lr = rad[n - 1];
+  const m = Math.max(1, Math.ceil(Math.hypot(lx - sx, ly - sy) / SMOOTH_STEP));
+  for (let k = 1; k <= m; k++) {
+    const t = k / m;
+    push(sx + (lx - sx) * t, sy + (ly - sy) * t, sr + (lr - sr) * t);
+  }
+  return out;
+}
+
+function buildPenPath(s) {
+  const c = centerline(s);
+  const n = c.length / 3;
+  const path = new Path2D();
+  const disc = (i) => {
+    const x = c[i * 3];
+    const y = c[i * 3 + 1];
+    const r = c[i * 3 + 2];
+    path.moveTo(x + r, y);
+    path.arc(x, y, r, 0, Math.PI * 2);
+  };
+  if (n === 1) {
+    disc(0);
+    return path;
+  }
+
+  // Einheits-Tangente pro Stützpunkt
+  const tx = new Float32Array(n);
+  const ty = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const i0 = Math.max(0, i - 1);
+    const i1 = Math.min(n - 1, i + 1);
+    let dx = c[i1 * 3] - c[i0 * 3];
+    let dy = c[i1 * 3 + 1] - c[i0 * 3 + 1];
+    const l = Math.hypot(dx, dy);
+    if (l < 1e-6) {
+      dx = i ? tx[i - 1] : 1;
+      dy = i ? ty[i - 1] : 0;
+    } else {
+      dx /= l;
+      dy /= l;
+    }
+    tx[i] = dx;
+    ty[i] = dy;
+  }
+
+  // Umriss: rechte Kante (Normale (ty, -tx)) hin, linke Kante zurück
+  path.moveTo(c[0] + c[2] * ty[0], c[1] - c[2] * tx[0]);
+  for (let i = 1; i < n; i++) {
+    const r = c[i * 3 + 2];
+    path.lineTo(c[i * 3] + r * ty[i], c[i * 3 + 1] - r * tx[i]);
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    const r = c[i * 3 + 2];
+    path.lineTo(c[i * 3] - r * ty[i], c[i * 3 + 1] + r * tx[i]);
+  }
+  path.closePath();
+
+  // Runde Enden und Kreise an engen Kehren
+  disc(0);
+  disc(n - 1);
+  for (let i = 1; i < n - 1; i++) {
+    const cos = tx[i - 1] * tx[i + 1] + ty[i - 1] * ty[i + 1];
+    const step = Math.hypot(c[i * 3 + 3] - c[i * 3 - 3], c[i * 3 + 4] - c[i * 3 - 2]);
+    const turn = Math.acos(Math.max(-1, Math.min(1, cos)));
+    // Krümmungsradius ≈ Weg / Drehwinkel; kleiner als 1.5 × Strichradius → Kehre
+    if (turn > 1e-3 && step / turn < c[i * 3 + 2] * 1.5) disc(i);
+  }
+  return path;
 }
 
 function segDist(px, py, ax, ay, bx, by) {
@@ -142,7 +283,7 @@ function segDist(px, py, ax, ay, bx, by) {
 export function hits(s, pt, r) {
   const a = s.pts;
   const n = a.length / 3;
-  const rr = r + s.w / 2;
+  const rr = r + maxWid(s) / 2;
   if (n === 1) return Math.hypot(a[0] - pt.x, a[1] - pt.y) < rr;
   for (let i = 0; i < n - 1; i++)
     if (segDist(pt.x, pt.y, a[i * 3], a[i * 3 + 1], a[i * 3 + 3], a[i * 3 + 4]) < rr) return true;

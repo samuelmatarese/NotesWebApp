@@ -6,7 +6,7 @@ import { state, dirty, flush } from '../store.js';
 import { dialog } from '../ui.js';
 import { renderLib } from '../library.js';
 import { sc, inner, view } from './view.js';
-import { drawPage } from './render.js';
+import { drawPage, clearPathCache } from './render.js';
 import { resetHistory } from './history.js';
 import { addPage, updCur } from './pages.js';
 import { renderTools, closeMenu } from './toolbar.js';
@@ -49,6 +49,7 @@ function closeBook() {
   io.disconnect();
   inner.innerHTML = '';
   view.pageEls = [];
+  clearPathCache();
   $('#ed').hidden = true;
   $('#lib').hidden = false;
   renderLib();
@@ -116,4 +117,17 @@ export function initEditor() {
   addEventListener('resize', () => {
     if (state.book) layout();
   });
+  // Nach dem Pinch-Zoom die sichtbaren Seiten in höherer Auflösung neu zeichnen
+  if (window.visualViewport) {
+    let t = 0;
+    let last = visualViewport.scale;
+    visualViewport.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (!state.book || visualViewport.scale === last) return;
+        last = visualViewport.scale;
+        for (const d of view.pageEls) if (d._vis) drawPage(d);
+      }, 250);
+    });
+  }
 }

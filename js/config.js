@@ -4,8 +4,15 @@
 export const PW = 1000;
 export const PH = 1414;
 
-/** devicePixelRatio wird begrenzt, damit das iPad nicht zu viel Speicher braucht. */
-export const MAX_DPR = 2;
+/**
+ * Auflösung der Seiten-Canvas: Bildschirm-Pixeldichte × Pinch-Zoom, aber begrenzt,
+ * damit das iPad nicht zu viel Speicher braucht (Safari erlaubt max. ~16.7 Mio. Pixel pro Canvas).
+ */
+export const MAX_SCALE = 3;
+export const MAX_PIXELS = 16e6;
+
+/** Abstand der Stützpunkte beim Glätten der Stiftstriche (in Seiteneinheiten) */
+export const SMOOTH_STEP = 2.5;
 
 export const COVERS = ['#2f5bea', '#1f8a4c', '#d33a2c', '#e08a00', '#8a4fd6', '#2a3038'];
 export const INK = ['#1d1d1f', '#2f5bea', '#d33a2c', '#1f8a4c', '#8a4fd6', '#e08a00'];
