@@ -34,4 +34,18 @@ export const UNDO_MAX = 300;
 /** Verzögerung fürs automatische Speichern (ms) */
 export const SAVE_DELAY = 400;
 
+/**
+ * Blättern per Wischen: Die Seite wechselt erst, wenn man mindestens SWIPE_DIST der Breite
+ * wischt – oder bei einem schnellen Wisch (≥ SWIPE_FLICK_V px/ms) über mindestens SWIPE_FLICK_MIN px.
+ */
+export const SWIPE_DIST = 0.35;
+export const SWIPE_FLICK_V = 0.6;
+export const SWIPE_FLICK_MIN = 90;
+
+/**
+ * Passt die Seite bei 100 % in der Höhe fast auf den Bildschirm (mindestens FIT_MIN der Breite,
+ * die sie sonst hätte), wird sie so verkleinert, dass sie ganz sichtbar ist (z. B. im Hochformat).
+ */
+export const FIT_MIN = 0.75;
+
 export const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';

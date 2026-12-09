@@ -1,5 +1,5 @@
 /* Editor: Heft öffnen/schliessen, Seiten aufbauen, Layout & Zoom */
-import { PW, PH, ZOOMS } from '../config.js';
+import { PW, PH, ZOOMS, FIT_MIN } from '../config.js';
 import { $, esc } from '../util.js';
 import { pref } from '../prefs.js';
 import { state, dirty, flush } from '../store.js';
@@ -38,11 +38,11 @@ export function openBook(id) {
   $('#ed').hidden = false;
   closeMenu();
   $('#bTitle').textContent = book.title;
+  renderTools(); // zuerst: die Werkzeugleiste kann umbrechen und bestimmt die Höhe für die Seiten
   buildPages();
   sc.scrollTop = 0;
   sc.scrollLeft = 0;
   view.shown = 0;
-  renderTools();
   updCur();
 }
 
@@ -100,11 +100,25 @@ export function buildPages() {
 /** scrollLeft, bei dem Seite `i` mittig steht */
 export const pageLeft = (i) => i * view.slotW + (view.slotW - sc.clientWidth) / 2;
 
+/** Abstand über und unter der Seite im Slot (CSS-Padding, inkl. Platz für die Seitenanzeige) */
+function slotPadY() {
+  const s = view.pageEls[0] && view.pageEls[0]._s;
+  if (!s) return 100;
+  const cs = getComputedStyle(s);
+  return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+}
+
 /** Passt Seiten- und Slotgrösse an Fensterbreite und Zoom an und behält die aktuelle Seite. */
 export function layout() {
   const ratio = sc.scrollHeight ? sc.scrollTop / sc.scrollHeight : 0;
   const z = ZOOMS[pref.zoom] || 1;
-  view.W = Math.max(240, Math.round(Math.min(sc.clientWidth - 32, 880) * z));
+  const padY = slotPadY();
+  // Grundbreite bei 100 %: so breit wie möglich (max. 880 px); passt die Seite dann in der Höhe
+  // knapp nicht, so weit verkleinern, dass sie ganz sichtbar ist
+  const byWidth = Math.min(sc.clientWidth - 32, 880);
+  const byHeight = ((sc.clientHeight - padY) * PW) / PH;
+  const base = byHeight < byWidth && byHeight >= byWidth * FIT_MIN ? byHeight : byWidth;
+  view.W = Math.max(240, Math.floor(base * z));
   view.H = Math.round((view.W * PH) / PW);
   // Ein Slot ist so breit wie der Bildschirm, bei starkem Zoom so breit wie die Seite
   view.slotW = Math.max(sc.clientWidth, view.W + 32);
@@ -116,9 +130,13 @@ export function layout() {
     if (d._vis) drawPage(d);
   }
   if (view.addSlot) view.addSlot.style.width = sw;
-  // Ist die Seite breiter als der Bildschirm (Zoom), nicht einrasten: sonst springt schon ein
-  // kurzes Verschieben innerhalb der Seite zur nächsten Seite
-  sc.classList.toggle('free', view.slotW > sc.clientWidth);
+  // Ist die Seite breiter als der Bildschirm (Zoom), frei scrollen und nicht einrasten.
+  // Sonst blättert swipe.js seitenweise, und passt die Seite auch in der Höhe ganz auf den
+  // Bildschirm, lässt sie sich mit dem Finger gar nicht verschieben.
+  const free = view.slotW > sc.clientWidth;
+  sc.classList.toggle('free', free);
+  sc.classList.toggle('paged', !free);
+  sc.classList.toggle('fit', !free && view.H + padY <= sc.clientHeight);
   view.cur = Math.max(0, Math.min(view.cur, view.pageEls.length - 1));
   sc.scrollLeft = pageLeft(view.cur);
   sc.scrollTop = ratio * sc.scrollHeight;
@@ -145,9 +163,15 @@ async function renameBook() {
 export function initEditor() {
   $('#backBtn').onclick = closeBook;
   $('#bTitle').onclick = renameBook;
-  addEventListener('resize', () => {
-    if (state.book) layout();
-  });
+  // Neu anordnen, wenn sich der Seitenbereich ändert: Fenster, Drehen, aber auch wenn die
+  // Werkzeugleiste umbricht (z. B. beim Wechsel zum Radierer)
+  let size = '';
+  new ResizeObserver(() => {
+    const now = sc.clientWidth + '×' + sc.clientHeight;
+    if (now === size) return;
+    size = now;
+    if (state.book && view.pageEls.length) layout();
+  }).observe(sc);
   // Nach dem Pinch-Zoom die sichtbaren Seiten in höherer Auflösung neu zeichnen
   if (window.visualViewport) {
     let t = 0;

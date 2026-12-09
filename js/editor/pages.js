@@ -32,10 +32,10 @@ export function showPage(i) {
   updCur();
 }
 
-/** Blättert zu Seite `i`. */
+/** Blättert zu Seite `i` (i = Seitenanzahl ist der Platz «Seite hinzufügen»). */
 export function goTo(i, smooth = true) {
   const n = state.book.pages.length;
-  i = Math.max(0, Math.min(i, n - 1));
+  i = Math.max(0, Math.min(i, n));
   sc.scrollTo({ left: pageLeft(i), behavior: smooth ? 'smooth' : 'auto' });
 }
 
@@ -103,7 +103,7 @@ export function initPages() {
     if (!state.book || dialogOpen() || view.drawing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest && e.target.closest('input')) return;
     if (e.key === 'ArrowLeft') goTo(view.cur - 1);
-    else if (e.key === 'ArrowRight') goTo(view.cur + 1);
+    else if (e.key === 'ArrowRight') goTo(Math.min(view.cur + 1, state.book.pages.length - 1));
     else return;
     e.preventDefault();
   });
