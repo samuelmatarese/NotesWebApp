@@ -38,6 +38,7 @@ async function exportPdf() {
       pdfPage(doc, p, imgs);
     });
     await saveFile(`${fname(book.title)}.pdf`, doc.output('blob'));
+    if (imgs.missing) toast(imgs.missing === 1 ? '1 Bild liess sich nicht lesen und fehlt im PDF' : `${imgs.missing} Bilder liessen sich nicht lesen und fehlen im PDF`);
   } catch {
     toast('PDF konnte nicht erstellt werden');
   }

@@ -40,14 +40,15 @@ function simplify(a, tol) {
     const ay = a[i * 2 + 1];
     const dx = a[j * 2] - ax;
     const dy = a[j * 2 + 1] - ay;
-    const l = Math.hypot(dx, dy);
+    const l2 = dx * dx + dy * dy;
     let best = -1;
     let bi = -1;
     for (let k = i + 1; k < j; k++) {
       const px = a[k * 2] - ax;
       const py = a[k * 2 + 1] - ay;
-      // Abstand zur Strecke (bei gleichem Anfang und Ende: zum Punkt)
-      const d = l < 1e-9 ? Math.hypot(px, py) : Math.abs(px * dy - py * dx) / l;
+      // Abstand zur Strecke, nicht zur Geraden: sonst fiele eine Spitze weg, die über ein Ende hinausragt
+      const t = l2 > 1e-12 ? Math.max(0, Math.min(1, (px * dx + py * dy) / l2)) : 0;
+      const d = Math.hypot(px - t * dx, py - t * dy);
       if (d > best) {
         best = d;
         bi = k;
@@ -101,8 +102,9 @@ export async function pdfImages(pages) {
         out.set(im, c.toDataURL('image/jpeg', PDF_IMG_QUALITY));
         c.width = c.height = 0;
       } catch {
-        // nicht lesbar: Bild weglassen
+        // nicht lesbar: Bild weglassen (export.js meldet es)
         out.set(im, null);
+        out.missing = (out.missing || 0) + 1;
       }
     }
   return out;
