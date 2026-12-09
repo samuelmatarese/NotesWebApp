@@ -13,7 +13,7 @@
   - `css/`: `fonts.css`, `base.css`, `library.css`, `editor.css`, `dialog.css`
   - `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/`, `vendor/` (siehe «Offline / PWA»)
   - `js/`: `main.js` (Einstieg), `config.js` (Konstanten), `util.js`, `prefs.js`, `store.js` (IndexedDB + Zustand `state.books`/`state.book`, `dirty()`/`flush()`), `model.js` (Heft anlegen, Sicherung lesen/schreiben), `ui.js` (`toast()`, `dialog()`), `files.js` (Downloads, jsPDF), `library.js`
-  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `picker.js` (Farbrad für eigene Farben, Schieberegler für die Stärke), `shapes.js` (Formen erzeugen und erkennen), `export.js`, `pdf.js` (Vektor-Export)
+  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `swipe.js` (Blättern per Wischen), `history.js`, `pages.js`, `toolbar.js`, `picker.js` (Farbrad für eigene Farben, Schieberegler für die Stärke), `shapes.js` (Formen erzeugen und erkennen), `images.js` (Bilder), `export.js`, `pdf.js` (Vektor-Export)
 - Jedes Modul mit Event-Listenern exportiert eine `initX()`-Funktion, die `main.js` aufruft. Zwischen den Editor-Modulen gibt es zirkuläre Importe; das ist in Ordnung, solange auf oberster Ebene eines Moduls keine Funktionen anderer Module aufgerufen werden.
 - ES-Module laden nicht über `file://`. Lokal mit `python3 -m http.server` testen.
 - `.nojekyll` verhindert, dass GitHub Pages Jekyll anwendet.
@@ -28,14 +28,16 @@
 
 ## Datenmodell & Speicherung
 - Speicherung in **IndexedDB**: Datenbank `hefte`, Store `books`, keyPath `id`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
-- Einstellungen liegen in `localStorage` unter `hefte-pref`: `tool`, `colors` (gewählte Farbe pro Werkzeug), `width` (Stärke pro Werkzeug in Seiteneinheiten, Bereich `WIDTH_RANGE`; beim Radierer der Radius), `custom` (eigene Farben für `pen`/`hl`, max. `CUSTOM_MAX`), `shape` (Form im Formen-Werkzeug), `snap` (Formen erkennen an/aus), `zoom`, `finger`. `prefs.js` prüft beim Laden alle Werte; ältere Einstellungen mit `size` (Index der drei Stufen) werden in `width` übernommen.
+- Einstellungen liegen in `localStorage` unter `hefte-pref`: `tool` (`pen`, `hl`, `er`, `shape`, `img`), `colors` (gewählte Farbe pro Werkzeug), `width` (Stärke pro Werkzeug in Seiteneinheiten, Bereich `WIDTH_RANGE`; beim Radierer der Radius), `custom` (eigene Farben für `pen`/`hl`, max. `CUSTOM_MAX`), `shape` (Form im Formen-Werkzeug), `snap` (Formen erkennen an/aus), `zoom`, `finger`. `prefs.js` prüft beim Laden alle Werte; ältere Einstellungen mit `size` (Index der drei Stufen) werden in `width` übernommen.
 - Eigene Farben und Stärken gehören zum Gerät, nicht zum Heft. Im Heft steht pro Strich ohnehin `c` und `w`, daher keine Änderung am Datenmodell.
 - Ein Heft sieht so aus:
   ```js
   { id, title, color /*#rrggbb*/, tpl /*Standard-Papier*/, updated /*ms*/,
     pages: [ { id, tpl: 'blank'|'lined'|'grid'|'dots',
-               strokes: [ { t: 'pen'|'hl', c: '#rrggbb', w: Zahl, pts: [x,y,druck, x,y,druck, …] } ] } ] }
+               strokes: [ { t: 'pen'|'hl', c: '#rrggbb', w: Zahl, pts: [x,y,druck, x,y,druck, …] } ],
+               imgs: [ { id, src: 'data:image/jpeg;base64,…', x, y, w, h } ] /* optional, fehlt bei älteren Seiten */ } ] }
   ```
+- Bilder stehen als data-URL direkt im Heft (und damit in jeder Sicherung). Beim Import gelten nur `data:image/jpeg` und `data:image/png` (keine externen Adressen). Code liest immer `p.imgs || []`.
 - Seitenkoordinaten sind **normalisiert auf 1000 × 1414** (A4-Verhältnis, `PW`/`PH`) und hängen damit nicht von der Bildschirmgrösse ab.
 - Sicherungsformate (.json), beide werden von `readBackup()` in `model.js` gelesen, alles wird validiert und bereinigt:
   - Einzelnes Heft (⋯ → «Sicherung speichern»): `{ app: 'hefte', v: 1, book }`. Beim Import bekommt das Heft eine neue ID (also eine Kopie).
@@ -56,15 +58,21 @@
   - Formen-Werkzeug (`pref.tool === 'shape'`, Farbe und Stärke des Stifts über `inkTool()`): Gerade von Start bis Ende (rastet auf 45°-Schritte ein, wenn < 4° daneben), Dreieck, Viereck und Ellipse im aufgezogenen Rechteck (fast quadratisch → Kreis). Nur Antippen zeichnet nichts.
   - Erkennen (`recognize()`): Steht Stift oder Marker am Ende eines Strichs `SHAPE_HOLD_MS` (600 ms) still (Toleranz `SHAPE_HOLD_TOL` px), wird der Strich zur Geraden, zum Dreieck, Viereck (fast achsparallel → exaktes Rechteck) oder zur Ellipse, sonst bleibt er. Abschaltbar im Menü («Formen erkennen»).
 - **PDF-Export als Vektorgrafik** (`pdf.js`): `paint()` aus render.js zeichnet in `PdfCtx`, das den benutzten Teil der Canvas-API (Pfade, Quadratkurven → kubisch, ganze Kreise, Farben `#rrggbb`, `globalAlpha`) in jsPDF-Befehle übersetzt. Stiftstriche liefern ihren Umriss über `penOutline()` (dieselbe Form wie auf dem Bildschirm) an `fillOutline()`. jsPDF kennt keinen Mischmodus «multiply»: Marker kommen mit Deckkraft 0.38, was unter der Tinte auf weissem Papier gleich aussieht. Zeichnet render.js künftig mit weiteren Canvas-Funktionen, muss `PdfCtx` sie auch können.
+- **Bilder** (`images.js`, Werkzeug `pref.tool === 'img'`): Zeile 2 «Bild einfügen» (`#imgIn`, `accept="image/*"`, auf dem iPad Fotos, Kamera oder Dateien) und «Löschen». Ausserdem Einsetzen (Cmd+V) und Hineinziehen (z. B. aus Fotos in Split View); beides wechselt ins Bild-Werkzeug. Beim Einfügen wird das Bild auf `IMG_MAX_PX` (1600 px) verkleinert, auf Weiss gelegt und als JPEG (`IMG_QUALITY`) gespeichert, Startgrösse höchstens `IMG_FIT` der Seite, mitten im sichtbaren Teil der aktuellen Seite.
+  - Bilder liegen über dem Papier und unter Marker und Tinte (`paint()`). Dekodiert wird erst, wenn eine Seite sichtbar ist (`WeakMap` in render.js); unsichtbare Seiten geben ihre Bilder frei (`dropImgs()`).
+  - Im Bild-Werkzeug wählt Antippen ein Bild aus (Rahmen `.isel` als DOM-Element in der Seite, in Prozent positioniert). Ziehen verschiebt, die Ecken ändern die Grösse mit festem Seitenverhältnis (mind. `IMG_MIN`). Das geht auch mit dem Finger: `grabs()` verhindert dann Scrollen und Blättern. Während des Ziehens fehlt das Bild in der Canvas (`hideImg()`) und der Rahmen zeigt es als `<img>`. Entf/Rücktaste löscht, Escape hebt die Auswahl auf.
+  - Undo-Operationen `addimg`, `delimg`, `imgmv`. PDF: `PdfCtx.addImg()` bettet das gespeicherte JPEG ein (ID als Alias). PNG-Export lädt die Bilder vorher (`loadImgs()`).
+  - Der Radierer löscht keine Bilder.
+  - Bilder machen das Heft-Objekt grösser, und IndexedDB speichert immer das ganze Heft. Werden Hefte mit vielen Bildern beim Schreiben träge, die Bilder in einen eigenen Store auslagern (Datenbank-Version erhöhen, alte Hefte migrieren).
 - Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment, mit der maximalen gezeichneten Strichbreite).
 - Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
 - Safari auf dem iPad gibt `<button>` eigenes Padding. `base.css` setzt das zurück, sonst sitzen Icons und Auswahlringe schief. Prüfen lässt sich das nur auf echtem Safari, Chromium zeigt den Fehler nicht.
-- **Werkzeugleiste** (vom Nutzer so gewünscht) mit zwei festen Zeilen: Zeile 1 (`.row1`) Zurück und Titel, mittig die Hauptwerkzeuge Stift, Marker, Radierer, Formen, rechts Rückgängig, Wiederholen, Menü. Zeile 2 (`.row2`, `#ctx`) zeigt nur die Einstellungen des gewählten Werkzeugs: Stift/Marker Farben und Stärke, Radierer Grösse, Formen die Formen plus Farben und Stärke des Stifts. Beide Zeilen haben eine feste Höhe, damit beim Werkzeugwechsel nichts springt; passt Zeile 2 nicht, lässt sie sich waagrecht schieben. Klicks beider Zeilen (`.tools`) laufen über denselben Handler in `toolbar.js`.
+- **Werkzeugleiste** (vom Nutzer so gewünscht) mit zwei festen Zeilen: Zeile 1 (`.row1`) Zurück und Titel, mittig die Hauptwerkzeuge Stift, Marker, Radierer, Formen, Bild, rechts Rückgängig, Wiederholen, Menü. Zeile 2 (`.row2`, `#ctx`) zeigt nur die Einstellungen des gewählten Werkzeugs: Stift/Marker Farben und Stärke, Radierer Grösse, Formen die Formen plus Farben und Stärke des Stifts, Bild «Bild einfügen» und «Löschen». Beide Zeilen haben eine feste Höhe, damit beim Werkzeugwechsel nichts springt; passt Zeile 2 nicht, lässt sie sich waagrecht schieben. Klicks beider Zeilen (`.tools`) laufen über denselben Handler in `toolbar.js`.
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), zweizeilige Werkzeugleiste, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), Bilder (einfügen, verschieben, Grösse ändern), zweizeilige Werkzeugleiste, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 
@@ -72,8 +80,7 @@ Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwa
 - PDFs importieren und beschriften (pdf.js)
 - Lasso-Werkzeug zum Auswählen und Verschieben von Strichen
 - Hover-Vorschau mit dem Pencil (iPads ab M2)
-- Formen erkennen (gerade Linien, Kreise)
-- Text-Boxen, Bilder einfügen
+- Text-Boxen
 - Suche und Ordner in der Bibliothek
 
 ## Arbeitsweise

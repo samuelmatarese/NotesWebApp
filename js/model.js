@@ -1,7 +1,9 @@
 /* Datenmodell: Hefte anlegen, Sicherungen lesen und schreiben
  *
  * Heft: { id, title, color, tpl, updated,
- *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ] } ] }
+ *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
+ *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
+ * `imgs` fehlt bei älteren Seiten (= keine Bilder).
  *
  * Wichtig: Ändert sich das Modell, müssen alte Hefte und Sicherungen weiter laden.
  */
@@ -37,6 +39,12 @@ const validStroke = (s) =>
   s.pts.length % 3 === 0 &&
   s.pts.every(num);
 
+// nur eingebettete JPEG/PNG (keine externen Adressen, damit die App offline und privat bleibt)
+const IMG_SRC = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+const validImg = (m) =>
+  m && typeof m.src === 'string' && IMG_SRC.test(m.src) && [m.x, m.y, m.w, m.h].every(num) && m.w > 0 && m.h > 0;
+
 /** Prüft und bereinigt ein Heft aus einer Sicherung (neue Seiten-IDs). Liefert null, wenn es keines ist. */
 function cleanBook(src, keepId) {
   if (!src || !Array.isArray(src.pages)) return null;
@@ -54,6 +62,9 @@ function cleanBook(src, keepId) {
       strokes: (Array.isArray(p && p.strokes) ? p.strokes : [])
         .filter(validStroke)
         .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: s.pts })),
+      imgs: (Array.isArray(p && p.imgs) ? p.imgs : [])
+        .filter(validImg)
+        .map((m) => ({ id: uid(), src: m.src, x: m.x, y: m.y, w: m.w, h: m.h })),
     })),
   };
   if (!b.pages.length) b.pages.push(makePage(b.tpl));

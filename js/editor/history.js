@@ -6,6 +6,9 @@
  *   { k:'tpl',   p, from, to }     Papier geändert
  *   { k:'addpg', i, pg }           Seite eingefügt
  *   { k:'delpg', i, pg }           Seite gelöscht
+ *   { k:'addimg', p, im }          Bild eingefügt
+ *   { k:'delimg', p, i, im }       Bild gelöscht (mit ursprünglichem Index)
+ *   { k:'imgmv', p, im, from, to } Bild verschoben oder Grösse geändert ({x,y,w,h})
  */
 import { UNDO_MAX } from '../config.js';
 import { $ } from '../util.js';
@@ -15,6 +18,7 @@ import { view } from './view.js';
 import { refresh } from './render.js';
 import { showPage } from './pages.js';
 import { renderTpl } from './toolbar.js';
+import { imgsChanged } from './images.js';
 
 let undo = [];
 let redo = [];
@@ -53,6 +57,18 @@ function apply(op, back) {
         if (i >= 0) op.p.strokes.splice(i, 1);
       }
     refresh(op.p);
+  } else if (op.k === 'addimg' || op.k === 'delimg') {
+    const imgs = op.p.imgs || (op.p.imgs = []);
+    const ins = (op.k === 'addimg') !== back;
+    const i = imgs.indexOf(op.im);
+    if (ins && i < 0) imgs.splice(op.k === 'delimg' ? Math.min(op.i, imgs.length) : imgs.length, 0, op.im);
+    else if (!ins && i >= 0) imgs.splice(i, 1);
+    refresh(op.p);
+    imgsChanged();
+  } else if (op.k === 'imgmv') {
+    Object.assign(op.im, back ? op.from : op.to);
+    refresh(op.p);
+    imgsChanged();
   } else if (op.k === 'tpl') {
     op.p.tpl = back ? op.from : op.to;
     refresh(op.p);

@@ -39,11 +39,60 @@ export function drawOnPage(d, s) {
   drawStroke(x, s);
 }
 
-/** Papier, dann Marker (unter der Tinte), dann Stift. */
+/** Papier, Bilder, dann Marker (unter der Tinte), dann Stift. */
 export function paint(x, p) {
   drawTpl(x, p.tpl);
+  drawImgs(x, p);
   for (const s of p.strokes) if (s.t === 'hl') drawStroke(x, s);
   for (const s of p.strokes) if (s.t === 'pen') drawStroke(x, s);
+}
+
+/* ---------- Bilder ----------
+ * Bilder liegen als data-URL im Heft. Dekodiert werden sie erst, wenn eine Seite sie zeigt;
+ * ist ein Bild noch nicht bereit, wird die Seite nach dem Laden neu gezeichnet.
+ * Verlässt eine Seite den sichtbaren Bereich, gibt `dropImgs()` ihre Bilder wieder frei (iPad-Speicher).
+ */
+let imgCache = new WeakMap();
+/** Bild, das gerade verschoben wird: nicht in die Seite zeichnen (es folgt als Vorschau dem Finger) */
+let hiddenImg = null;
+
+export function hideImg(im) {
+  hiddenImg = im;
+}
+
+function imgEl(im) {
+  let el = imgCache.get(im);
+  if (!el) {
+    el = new Image();
+    el.onload = () => {
+      if (imgCache.get(im) !== el) return;
+      for (const d of view.pageEls) if (d._vis && (d._p.imgs || []).includes(im)) drawPage(d);
+    };
+    el.src = im.src;
+    imgCache.set(im, el);
+  }
+  return el;
+}
+
+function drawImgs(x, p) {
+  for (const im of p.imgs || []) {
+    if (im === hiddenImg) continue;
+    if (x.addImg) {
+      x.addImg(im); // Vektor-Export (PDF)
+      continue;
+    }
+    const el = imgEl(im);
+    if (el.complete && el.naturalWidth) x.drawImage(el, im.x, im.y, im.w, im.h);
+  }
+}
+
+/** Lädt die Bilder der Seiten (vor dem Export als PNG, der synchron zeichnet) */
+export const loadImgs = (pages) =>
+  Promise.all(pages.flatMap((p) => (p.imgs || []).map((im) => imgEl(im).decode().catch(() => {}))));
+
+/** Gibt die dekodierten Bilder einer Seite frei */
+export function dropImgs(p) {
+  for (const im of p.imgs || []) imgCache.delete(im);
 }
 
 function drawTpl(x, t) {
@@ -135,9 +184,11 @@ export function drawStroke(x, s) {
 // Schlüssel: Punktanzahl und Druck des letzten Punktes (der kann sich beim Zeichnen noch ändern).
 let cache = new WeakMap();
 
-/** Gibt den Formen-Speicher frei (beim Schliessen eines Hefts). */
-export function clearPathCache() {
+/** Gibt die zwischengespeicherten Stiftformen und Bilder frei (beim Schliessen eines Hefts). */
+export function clearCaches() {
   cache = new WeakMap();
+  imgCache = new WeakMap();
+  hiddenImg = null;
 }
 
 function penPath(s) {

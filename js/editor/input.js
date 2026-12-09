@@ -8,6 +8,7 @@ import { drawPage, drawOnPage, drawStroke, hits } from './render.js';
 import { push } from './history.js';
 import { closeMenu } from './toolbar.js';
 import { shapePts, recognize } from './shapes.js';
+import { imgDown, imgMove, imgUp, grabs } from './images.js';
 
 // Eine gemeinsame Live-Canvas für den aktiven Strich
 const live = document.createElement('canvas');
@@ -104,7 +105,13 @@ function armHold(drawing, pt) {
 
 function onDown(e) {
   const d = e.target.closest && e.target.closest('.pg');
-  if (!d || view.drawing || !canDraw(e)) return;
+  if (!d || view.drawing) return;
+  // Bild-Werkzeug: Bilder auswählen und verschieben, auch mit dem Finger
+  if (pref.tool === 'img') {
+    if (e.pointerType !== 'mouse' || e.button === 0) imgDown(e, d);
+    return;
+  }
+  if (!canDraw(e)) return;
   e.preventDefault();
   closeMenu();
   try {
@@ -139,6 +146,7 @@ function onDown(e) {
 function onMove(e) {
   const drawing = view.drawing;
   if (!drawing || e.pointerId !== drawing.id) return;
+  if (drawing.img) return imgMove(e);
   const r = drawing.d.getBoundingClientRect();
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!evs.length) evs = [e];
@@ -166,6 +174,7 @@ function onMove(e) {
 function onUp(e) {
   const drawing = view.drawing;
   if (!drawing || (e && e.pointerId !== drawing.id)) return;
+  if (drawing.img) return imgUp();
   const { d, p, er, shape } = drawing;
   let { st } = drawing;
   view.drawing = null;
@@ -193,7 +202,7 @@ export function initInput() {
     (e) => {
       if (!e.target.closest || !e.target.closest('.pg')) return;
       for (const t of e.changedTouches)
-        if (t.touchType === 'stylus' || pref.finger) {
+        if (t.touchType === 'stylus' || pref.finger || grabs(e.target, t.clientX, t.clientY)) {
           e.preventDefault();
           return;
         }

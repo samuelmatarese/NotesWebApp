@@ -40,6 +40,7 @@ js/                   ES-Module, direkt vom Browser geladen
     toolbar.js        Werkzeugleiste und Menü
     picker.js         Farbrad (eigene Farben) und Schieberegler (Stärke)
     shapes.js         Formen (Gerade, Dreieck, Viereck, Kreis) erzeugen und erkennen
+    images.js         Bilder einfügen, auswählen, verschieben, Grösse ändern, löschen
     export.js         PNG, PDF, JSON
     pdf.js            PDF als Vektorgrafik (Canvas-Befehle → jsPDF)
 scripts/check.mjs     Prüfskript (Syntax, Importe, Verweise) für die Pipeline

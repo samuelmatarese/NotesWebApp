@@ -10,6 +10,7 @@ import { initInput } from './editor/input.js';
 import { initSwipe } from './editor/swipe.js';
 import { initExport } from './editor/export.js';
 import { initPicker } from './editor/picker.js';
+import { initImages } from './editor/images.js';
 import { toast } from './ui.js';
 
 initStore();
@@ -22,6 +23,7 @@ initInput();
 initSwipe();
 initExport();
 initPicker();
+initImages();
 
 /** Service Worker für die Offline-Nutzung (sw.js) */
 function registerSW() {
