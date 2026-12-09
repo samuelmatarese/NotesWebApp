@@ -7,6 +7,7 @@ import { initHistory } from './editor/history.js';
 import { initPages } from './editor/pages.js';
 import { initToolbar } from './editor/toolbar.js';
 import { initInput } from './editor/input.js';
+import { initSwipe } from './editor/swipe.js';
 import { initExport } from './editor/export.js';
 
 initStore();
@@ -16,6 +17,7 @@ initHistory();
 initPages();
 initToolbar();
 initInput();
+initSwipe();
 initExport();
 
 async function start() {

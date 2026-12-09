@@ -28,6 +28,7 @@ js/                   ES-Module, direkt vom Browser geladen
     editor.js         Heft öffnen/schliessen, Seiten aufbauen, Layout & Zoom
     render.js         Papier und Striche zeichnen, Radierer-Treffertest
     input.js          Pencil-/Maus-/Finger-Eingabe
+    swipe.js          Blättern per Wischen
     history.js        Rückgängig / Wiederholen
     pages.js          Seiten einfügen, löschen, aktuelle Seite
     toolbar.js        Werkzeugleiste und Menü
