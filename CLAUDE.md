@@ -3,18 +3,27 @@
 ## Worum es geht
 «Hefte» ist eine private, handschriftliche Notiz-App fürs **iPad mit Apple Pencil**, gebaut als **Web-App** statt nativer iOS-App (um die Gebühr für das Apple Developer Program zu sparen). Das Vorbild sind Notiz-Apps wie GoodNotes, ohne deren Namen oder Branding zu übernehmen.
 
-- Gehostet auf **GitHub Pages**: https://samuelmatarese.github.io/NotesWebApp/ (Branch `main`, Ordner `/`)
+- Gehostet auf **GitHub Pages**: https://samuelmatarese.github.io/NotesWebApp/, deployt über die GitHub-Action `.github/workflows/deploy.yml` (Pages-Quelle: «GitHub Actions»)
 - Auf dem iPad über Safari → *Teilen → Zum Home-Bildschirm* installiert
 - Der Nutzer schreibt **Deutsch (Schweiz)**. Antworten und UI-Texte auf Deutsch, mit «ss» statt «ß» und «…» als Anführungszeichen.
 
 ## Aufbau
-- **Alles steckt in einer Datei: `index.html`**, also HTML, CSS und JS zusammen, ohne Build-Schritt und ohne Framework. Diesen Ansatz beibehalten, ausser der Nutzer will etwas anderes.
+- **Kein Build-Schritt, kein Framework.** `index.html` enthält nur das Markup und bindet `css/*.css` und `js/main.js` (als `type="module"`) ein. Die Browser laden die ES-Module direkt. Diesen Ansatz beibehalten, ausser der Nutzer will etwas anderes.
+- Dateien (Details im README):
+  - `css/`: `base.css`, `library.css`, `editor.css`, `dialog.css`
+  - `js/`: `main.js` (Einstieg), `config.js` (Konstanten), `util.js`, `prefs.js`, `store.js` (IndexedDB + Zustand `state.books`/`state.book`, `dirty()`/`flush()`), `model.js` (Heft anlegen, Sicherung lesen/schreiben), `ui.js` (`toast()`, `dialog()`), `files.js` (Downloads, jsPDF), `library.js`
+  - `js/editor/`: `view.js` (gemeinsamer Editor-Zustand `view`: `pageEls`, `W`, `H`, `cur`, `drawing`), `editor.js`, `render.js`, `input.js`, `history.js`, `pages.js`, `toolbar.js`, `export.js`
+- Jedes Modul mit Event-Listenern exportiert eine `initX()`-Funktion, die `main.js` aufruft. Zwischen den Editor-Modulen gibt es zirkuläre Importe; das ist in Ordnung, solange auf oberster Ebene eines Moduls keine Funktionen anderer Module aufgerufen werden.
+- ES-Module laden nicht über `file://`. Lokal mit `python3 -m http.server` testen.
 - `.nojekyll` verhindert, dass GitHub Pages Jekyll anwendet.
 - Externe Abhängigkeiten (bewusst behalten, der Nutzer findet sie in Ordnung):
   - Google Fonts «Figtree» (`fonts.googleapis.com`), bei Ausfall greift die Systemschrift
   - jsPDF 2.5.1 von cdnjs, wird **nur beim PDF-Export** nachgeladen
-- Das JS ist in einen Block `{ … }` am Ende von `<body>` gepackt, gegliedert durch Abschnitts-Kommentare (`/* ---------- … ---------- */`).
-- `window.claude.use('downloads')` stammt aus der ursprünglichen Claude-Artifact-Vorschau. Auf GitHub Pages existiert das nicht, dann greift der Fallback `<a download>`. Der Code ist harmlos und kann bleiben oder entfernt werden.
+- `window.claude.use('downloads')` (in `files.js`) stammt aus der ursprünglichen Claude-Artifact-Vorschau. Auf GitHub Pages existiert das nicht, dann greift der Fallback `<a download>`. Der Code ist harmlos und kann bleiben oder entfernt werden.
+
+## Pipeline
+- `.github/workflows/deploy.yml`: Bei jedem Push und Pull Request läuft `node scripts/check.mjs` (Syntax aller Module, relative Importe/Exporte, lokale Verweise in `index.html`). Bei einem Push auf `main` werden `index.html`, `.nojekyll`, `css/` und `js/` auf GitHub Pages veröffentlicht.
+- Neue Ordner mit Dateien für die Web-App müssen im Schritt «Nur die Dateien der Web-App einpacken» ergänzt werden.
 
 ## Datenmodell & Speicherung
 - Speicherung in **IndexedDB**: Datenbank `hefte`, Store `books`, keyPath `id`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
@@ -55,5 +64,5 @@ Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwa
 - Web App Manifest und Service Worker für eine echte Offline-Nutzung bzw. PWA
 
 ## Arbeitsweise
-- Kleine Änderungen direkt in `index.html`. Vor dem Commit die JS-Syntax prüfen, z. B. das `<script>` extrahieren und mit `node --check` testen.
-- Nicht direkt auf `main` pushen: Branch anlegen und Pull Request öffnen. Ein Merge auf `main` deployt automatisch auf GitHub Pages.
+- Änderungen im passenden Modul unter `js/` bzw. `css/`. Vor dem Commit `node scripts/check.mjs` ausführen.
+- Nicht direkt auf `main` pushen: Branch anlegen und Pull Request öffnen. Ein Merge auf `main` deployt über die Pipeline automatisch auf GitHub Pages.

@@ -1,0 +1,20 @@
+/* Eigene Dialoge und Toasts */
+.scrim{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.35)}
+.scrim[hidden]{display:none}
+.sheet{width:min(420px,100%);background:var(--bar);border-radius:18px;padding:22px;box-shadow:0 30px 60px -20px rgb(0 0 0/.5);display:grid;gap:16px}
+.sheet h3{margin:0;font-size:20px;line-height:1.2}
+.db{display:grid;gap:14px}
+.db p{margin:0;color:var(--mute)}
+.fl{display:grid;gap:6px}
+.fl input[type=text]{min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--ink);font-weight:400}
+.cc{display:flex;flex-wrap:wrap;gap:8px}
+.cc label{position:relative}
+.cc input{position:absolute;opacity:0}
+.cc i{display:block;width:36px;height:36px;border-radius:8px;background:var(--c)}
+.cc input:checked+i{box-shadow:0 0 0 3px var(--bar),0 0 0 5px var(--acc)}
+.cc input:focus-visible+i{outline:2px solid var(--acc);outline-offset:4px}
+.btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.btns button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;background:var(--bg)}
+.btns .pri{background:var(--acc);color:#fff}.btns .dan{color:#d33a2c;margin-right:auto}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 72px);transform:translateX(-50%);z-index:60;padding:10px 16px;border-radius:12px;background:#1d1d1f;color:#fff;font-size:14px;font-weight:500;max-width:90vw}
+.toast[hidden]{display:none}

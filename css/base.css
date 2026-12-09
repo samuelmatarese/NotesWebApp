@@ -1,0 +1,17 @@
+/* VOICE: ruhig, taktil, wie gutes Schreibwarenpapier
+   IDEA: Hefte auf einem Schreibtisch – Bibliothek aus Umschlägen, Seiten aus weissem Papier
+   PICTURE: die Seite selbst; in der Bibliothek die farbigen Umschläge
+   COLOUR/TYPE: Tischgrau, weisses Papier, Kobalt als Akzent; Figtree
+   LAYOUT: Werkzeugleiste oben, Seiten untereinander, Seitenanzeige unten */
+:root{color-scheme:light dark;--bg:light-dark(#e6e4df,#15171b);--bar:light-dark(#fff,#23262c);--ink:light-dark(#1d1d1f,#eceef2);--mute:light-dark(#6b6f76,#9aa0a8);--line:light-dark(#dad8d2,#363a42);--acc:light-dark(#2f5bea,#7391ff);--soft:light-dark(#eef2fe,#2a3150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{position:fixed;inset:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
