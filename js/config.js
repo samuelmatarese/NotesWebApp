@@ -27,6 +27,13 @@ export const SIZES = { pen: [1.8, 3.2, 6], hl: [14, 22, 34], er: [8, 18, 36] };
 /** Bereich und Schrittweite des Schiebereglers für die Stärke: [min, max, Schritt] */
 export const WIDTH_RANGE = { pen: [0.6, 16, 0.1], hl: [6, 70, 1], er: [4, 90, 1] };
 
+/** Formen: Arten im Formen-Werkzeug */
+export const SHAPES = ['line', 'tri', 'rect', 'circle'];
+/** Form erkennen, wenn der Stift am Ende eines Strichs so lange still steht (ms) … */
+export const SHAPE_HOLD_MS = 600;
+/** … und sich dabei höchstens so weit bewegt (Bildschirm-Pixel) */
+export const SHAPE_HOLD_TOL = 4;
+
 /** Höchstens so viele eigene Farben pro Werkzeug (die älteste fällt weg) */
 export const CUSTOM_MAX = 6;
 

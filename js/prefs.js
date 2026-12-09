@@ -1,5 +1,5 @@
 /* Einstellungen merken (localStorage «hefte-pref») */
-import { INK, HL, HEX, SIZES, WIDTH_RANGE, CUSTOM_MAX, ZOOMS } from './config.js';
+import { INK, HL, HEX, SIZES, WIDTH_RANGE, CUSTOM_MAX, ZOOMS, SHAPES } from './config.js';
 
 const KEY = 'hefte-pref';
 
@@ -10,9 +10,16 @@ export const pref = {
   width: { pen: SIZES.pen[1], hl: SIZES.hl[1], er: SIZES.er[1] },
   /** Eigene Farben pro Werkzeug (aus dem Farbrad) */
   custom: { pen: [], hl: [] },
+  /** Formen-Werkzeug: welche Form (zeichnet mit Farbe und Stärke des Stifts) */
+  shape: 'line',
+  /** Formen erkennen, wenn der Stift am Ende eines Strichs kurz still steht */
+  snap: true,
   finger: false,
   zoom: 2,
 };
+
+/** Werkzeug, dessen Farbe und Stärke gelten: das Formen-Werkzeug nutzt die des Stifts */
+export const inkTool = () => (pref.tool === 'shape' ? 'pen' : pref.tool);
 
 /** Stärke auf den erlaubten Bereich und die Schrittweite des Reglers bringen */
 export function clampWidth(t, w) {
@@ -24,7 +31,9 @@ export function clampWidth(t, w) {
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   if (saved && typeof saved === 'object') {
-    if (['pen', 'hl', 'er'].includes(saved.tool)) pref.tool = saved.tool;
+    if (['pen', 'hl', 'er', 'shape'].includes(saved.tool)) pref.tool = saved.tool;
+    if (SHAPES.includes(saved.shape)) pref.shape = saved.shape;
+    if (typeof saved.snap === 'boolean') pref.snap = saved.snap;
     if (typeof saved.finger === 'boolean') pref.finger = saved.finger;
     if (Number.isInteger(saved.zoom) && ZOOMS[saved.zoom] !== undefined) pref.zoom = saved.zoom;
     for (const t of ['pen', 'hl']) {

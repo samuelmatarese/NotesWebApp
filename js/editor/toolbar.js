@@ -1,7 +1,7 @@
 /* Werkzeugleiste und Menü (⋯) */
 import { INK, HL, TPL, ZOOMS, SIZES } from '../config.js';
 import { $ } from '../util.js';
-import { pref, savePref } from '../prefs.js';
+import { pref, savePref, inkTool } from '../prefs.js';
 import { state, dirty } from '../store.js';
 import { toast } from '../ui.js';
 import { view } from './view.js';
@@ -17,8 +17,11 @@ export const closeMenu = () => {
 };
 
 export function renderTools() {
-  const t = pref.tool;
-  document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+  document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === pref.tool));
+  const shp = $('#shapes');
+  shp.hidden = pref.tool !== 'shape';
+  shp.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === pref.shape));
+  const t = inkTool();
   const pal = t === 'hl' ? HL : INK;
   $('#cols').style.display = t === 'er' ? 'none' : '';
   const sw = (c, label, extra = '') =>
@@ -60,13 +63,18 @@ export function initToolbar() {
   document.querySelector('.tools').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const t = pref.tool;
+    const t = inkTool();
+    if (b.dataset.shape) {
+      pref.shape = b.dataset.shape;
+      savePref();
+      return renderTools();
+    }
     if (b.dataset.add !== undefined) return openColor(b, t, -1);
     if (b.dataset.wid !== undefined) return $('#sizePop').hidden ? openSize(b) : closeMenu();
     // eine eigene Farbe, die schon gewählt ist, nochmals antippen: ändern oder löschen
     if (b.dataset.ci !== undefined && b.classList.contains('on')) return openColor(b, t, +b.dataset.ci);
     if (b.dataset.tool) {
-      if (b.dataset.tool !== t) closeMenu();
+      if (b.dataset.tool !== pref.tool) closeMenu();
       pref.tool = b.dataset.tool;
     } else if (b.dataset.c) pref.colors[t] = b.dataset.c;
     else if (b.dataset.s) pref.width[t] = SIZES[t][+b.dataset.s];
@@ -99,6 +107,7 @@ export function initToolbar() {
     if (!m.hidden) {
       renderTpl();
       $('#finger').checked = pref.finger;
+      $('#snap').checked = pref.snap;
     }
   };
   document.addEventListener('pointerdown', (e) => {
@@ -117,6 +126,10 @@ export function initToolbar() {
         ? 'Finger zeichnet jetzt – blättern mit ‹ › unten'
         : 'Finger blättert, nur der Stift zeichnet',
     );
+  };
+  $('#snap').onchange = (e) => {
+    pref.snap = e.target.checked;
+    savePref();
   };
   $('#zIn').onclick = () => setZoom(1);
   $('#zOut').onclick = () => setZoom(-1);

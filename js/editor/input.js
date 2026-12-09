@@ -1,5 +1,5 @@
 /* Eingabe (Apple Pencil, Maus, optional Finger) über Pointer Events */
-import { PW, PH } from '../config.js';
+import { PW, PH, SHAPE_HOLD_MS, SHAPE_HOLD_TOL } from '../config.js';
 import { canvasScale } from '../util.js';
 import { pref } from '../prefs.js';
 import { dirty } from '../store.js';
@@ -7,6 +7,7 @@ import { sc, view } from './view.js';
 import { drawPage, drawOnPage, drawStroke, hits } from './render.js';
 import { push } from './history.js';
 import { closeMenu } from './toolbar.js';
+import { shapePts, recognize } from './shapes.js';
 
 // Eine gemeinsame Live-Canvas für den aktiven Strich
 const live = document.createElement('canvas');
@@ -72,6 +73,35 @@ function eraseAt(pt) {
   if (hit && drawing.d._vis) drawPage(drawing.d);
 }
 
+/* ---------- Formen erkennen: am Ende eines Strichs kurz still halten ---------- */
+
+let holdT = 0;
+
+/** Bei jeder deutlichen Bewegung neu starten; steht der Stift lange genug still, Form erkennen */
+function armHold(drawing, pt) {
+  if (!pref.snap || drawing.snapped || !drawing.st || drawing.shape) return;
+  const tol = (SHAPE_HOLD_TOL * PW) / view.W;
+  const h = drawing.hold;
+  if (h && Math.hypot(pt.x - h.x, pt.y - h.y) <= tol) return;
+  drawing.hold = { x: pt.x, y: pt.y };
+  clearTimeout(holdT);
+  holdT = setTimeout(() => {
+    if (view.drawing !== drawing || drawing.snapped) return;
+    const src = drawing.st.pts;
+    const pts = recognize(src);
+    if (!pts) return;
+    // Druck wie beim gezeichneten Strich, damit die Form gleich dick bleibt
+    let sum = 0;
+    for (let i = 2; i < src.length; i += 3) sum += src[i];
+    const avg = sum / (src.length / 3);
+    for (let i = 2; i < pts.length; i += 3) pts[i] = avg;
+    // neues Objekt: die zwischengespeicherte Stiftform gilt für den alten Strich
+    drawing.st = { ...drawing.st, pts };
+    drawing.snapped = true;
+    schedule();
+  }, SHAPE_HOLD_MS);
+}
+
 function onDown(e) {
   const d = e.target.closest && e.target.closest('.pg');
   if (!d || view.drawing || !canDraw(e)) return;
@@ -95,7 +125,14 @@ function onDown(e) {
   if (t === 'er') {
     drawing.er = { k: 'er', p: d._p, list: [] };
     eraseAt(pt);
-  } else drawing.st = { t, c: pref.colors[t], w: pref.width[t], pts: [pt.x, pt.y, pt.p] };
+  } else if (t === 'shape') {
+    // Formen-Werkzeug: mit Farbe und Stärke des Stifts, gleichmässige Breite
+    drawing.shape = { kind: pref.shape, a: [pt.x, pt.y], b: [pt.x, pt.y] };
+    drawing.st = { t: 'pen', c: pref.colors.pen, w: pref.width.pen, pts: shapePts(pref.shape, [pt.x, pt.y], [pt.x, pt.y]) };
+  } else {
+    drawing.st = { t, c: pref.colors[t], w: pref.width[t], pts: [pt.x, pt.y, pt.p] };
+    armHold(drawing, pt);
+  }
   schedule();
 }
 
@@ -109,12 +146,19 @@ function onMove(e) {
     const pt = toPage(ev, r);
     drawing.cursor = pt;
     if (drawing.er) eraseAt(pt);
+    else if (drawing.snapped) continue; // erkannte Form bleibt bis zum Absetzen
+    else if (drawing.shape) drawing.shape.b = [pt.x, pt.y];
     else {
       const a = drawing.st.pts;
       const l = a.length;
       if (Math.hypot(pt.x - a[l - 3], pt.y - a[l - 2]) > 0.6) a.push(pt.x, pt.y, pt.p);
       else a[l - 1] = Math.max(a[l - 1], pt.p);
+      armHold(drawing, pt);
     }
+  }
+  if (drawing.shape) {
+    const s = drawing.shape;
+    drawing.st = { ...drawing.st, pts: shapePts(s.kind, s.a, s.b) };
   }
   schedule();
 }
@@ -122,8 +166,12 @@ function onMove(e) {
 function onUp(e) {
   const drawing = view.drawing;
   if (!drawing || (e && e.pointerId !== drawing.id)) return;
-  const { d, p, st, er } = drawing;
+  const { d, p, er, shape } = drawing;
+  let { st } = drawing;
   view.drawing = null;
+  clearTimeout(holdT);
+  // Formen-Werkzeug: nur angetippt, ohne zu ziehen → nichts zeichnen
+  if (shape && Math.hypot(shape.b[0] - shape.a[0], shape.b[1] - shape.a[1]) < 3) st = null;
   if (st) {
     p.strokes.push(st);
     push({ k: 'add', p, st });
