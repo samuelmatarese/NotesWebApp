@@ -46,7 +46,8 @@ function cleanBook(src, keepId) {
     title: String(src.title || 'Importiertes Heft').slice(0, 80),
     color: HEX.test(src.color) ? src.color : COVERS[0],
     tpl: TPL[src.tpl] ? src.tpl : 'lined',
-    updated: keepId && num(src.updated) && src.updated <= Date.now() ? src.updated : Date.now(),
+    // unverändert übernehmen (auch bei abweichender Uhr), sonst erkennt ein erneuter Import das Heft nicht
+    updated: keepId && num(src.updated) && src.updated > 0 ? src.updated : Date.now(),
     pages: src.pages.map((p) => ({
       id: uid(),
       tpl: TPL[p && p.tpl] ? p.tpl : 'blank',

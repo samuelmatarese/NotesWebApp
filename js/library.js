@@ -53,7 +53,7 @@ function renderHint() {
   const changed = at
     ? state.books.some((b) => b.updated > at)
     : state.books.some((b) => b.pages.some((p) => p.strokes.length));
-  const due = changed && now - at > BACKUP_EVERY_DAYS * DAY && now >= snooze && !state.noDB;
+  const due = changed && now - at > BACKUP_EVERY_DAYS * DAY && now >= snooze;
   const h = $('#bakHint');
   h.hidden = !due;
   if (!due) return;
