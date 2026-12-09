@@ -10,6 +10,8 @@
 const P = 0.5;
 /** Abstand der Stützpunkte auf Kanten und Bögen (Seiteneinheiten) */
 const STEP = 6;
+/** Kleinere Striche (Seiteneinheiten, Diagonale bzw. Länge) bleiben Handschrift, z. B. ein «o» */
+const MIN_SIZE = 40;
 /** Geraden rasten auf 0°, 45°, 90° … ein, wenn sie so nah dran sind (Grad) */
 const SNAP_DEG = 4;
 
@@ -164,7 +166,7 @@ export function recognize(arr) {
     maxY = Math.max(maxY, y);
   }
   const D = Math.hypot(maxX - minX, maxY - minY);
-  if (D < 20) return null;
+  if (D < MIN_SIZE) return null;
   const A = pts[0];
   const B = pts[pts.length - 1];
   const gap = dist(A, B);
@@ -225,7 +227,7 @@ export function recognize(arr) {
   const cy = (minY + maxY) / 2;
   const rx = (maxX - minX) / 2;
   const ry = (maxY - minY) / 2;
-  if (Math.min(rx, ry) < 5) return null;
+  if (Math.min(rx, ry) < 8) return null;
   let e = 0;
   for (const [x, y] of pts) e += Math.abs(Math.hypot((x - cx) / rx, (y - cy) / ry) - 1);
   return e / pts.length < 0.1 ? boxEllipse(minX, minY, maxX, maxY) : null;

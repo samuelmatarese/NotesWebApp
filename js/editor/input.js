@@ -87,8 +87,14 @@ function armHold(drawing, pt) {
   clearTimeout(holdT);
   holdT = setTimeout(() => {
     if (view.drawing !== drawing || drawing.snapped) return;
-    const pts = recognize(drawing.st.pts);
+    const src = drawing.st.pts;
+    const pts = recognize(src);
     if (!pts) return;
+    // Druck wie beim gezeichneten Strich, damit die Form gleich dick bleibt
+    let sum = 0;
+    for (let i = 2; i < src.length; i += 3) sum += src[i];
+    const avg = sum / (src.length / 3);
+    for (let i = 2; i < pts.length; i += 3) pts[i] = avg;
     // neues Objekt: die zwischengespeicherte Stiftform gilt für den alten Strich
     drawing.st = { ...drawing.st, pts };
     drawing.snapped = true;
