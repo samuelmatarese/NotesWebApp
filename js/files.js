@@ -1,4 +1,4 @@
-/* Dateien herunterladen und jsPDF bei Bedarf nachladen */
+/* Dateien herunterladen und jsPDF bei Bedarf nachladen (aus vendor/, offline verfügbar) */
 import { JSPDF_URL } from './config.js';
 import { toast } from './ui.js';
 
@@ -40,7 +40,7 @@ export async function saveFile(name, blob) {
 
 let pdfLib = null;
 
-/** Lädt jsPDF einmalig von cdnjs und liefert `window.jspdf`. */
+/** Lädt jsPDF einmalig aus `vendor/jspdf/` und liefert `window.jspdf`. */
 export function loadJsPdf() {
   if (!pdfLib)
     pdfLib = new Promise((res, rej) => {

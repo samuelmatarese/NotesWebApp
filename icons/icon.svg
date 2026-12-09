@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App-Icon «Hefte»: weisse, linierte Seite mit Handschrift auf Kobalt -->
+  <rect width="512" height="512" fill="#2f5bea"/>
+  <rect x="140" y="104" width="240" height="316" rx="14" fill="#1f3fae" opacity=".55"/>
+  <rect x="132" y="94" width="240" height="316" rx="14" fill="#fff"/>
+  <g stroke="#c5d2e6" stroke-width="5" stroke-linecap="round">
+    <path d="M160 178H344M160 220H344M160 262H344M160 304H344M160 346H344"/>
+  </g>
+  <path d="M164 206c10-26 22-38 30-24s-4 30 6 24 16-30 26-24-2 26 8 22 18-26 28-20 0 24 10 20 14-14 22-16" fill="none" stroke="#1d1d1f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M164 290c22-4 50-6 92-6" fill="none" stroke="#2f5bea" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -8,7 +8,13 @@ Private, handschriftliche Notiz-App fürs **iPad mit Apple Pencil**, als Web-App
 
 ```
 index.html            Markup (Bibliothek, Editor, Dialog) und Einbindung von CSS/JS
+sw.js                 Service Worker (offline nutzbar)
+manifest.webmanifest  Name, Farben, Icons für den Home-Bildschirm
+icons/                App-Icon (Quelle icon.svg, daraus die PNGs)
+fonts/                Schrift Figtree (SIL OFL)
+vendor/jspdf/         jsPDF 2.5.1 für den PDF-Export (MIT)
 css/
+  fonts.css           Schrift lokal einbinden
   base.css            Farben, Grundlayout, Icons
   library.css         Bibliothek mit Heftumschlägen
   editor.css          Werkzeugleiste, Seiten, Menü
@@ -34,6 +40,7 @@ js/                   ES-Module, direkt vom Browser geladen
     toolbar.js        Werkzeugleiste und Menü
     export.js         PNG, PDF, JSON
 scripts/check.mjs     Prüfskript (Syntax, Importe, Verweise) für die Pipeline
+scripts/build.mjs     Baut _site/ fürs Deployment und setzt Version und Dateiliste in sw.js ein
 ```
 
 ## Lokal starten
@@ -50,9 +57,15 @@ Dann http://localhost:8000 öffnen. Prüfen wie in der Pipeline:
 node scripts/check.mjs
 ```
 
+## Offline
+
+Beim ersten Öffnen mit Internet lädt der Service Worker alle Dateien der App aufs Gerät.
+Danach startet die App auch ohne Internet. Updates werden im Hintergrund geladen, sobald man
+online ist, und sind beim nächsten Öffnen aktiv. Die Hefte selbst liegen ohnehin lokal (IndexedDB).
+
 ## Deployment
 
 Die GitHub-Action `.github/workflows/deploy.yml` prüft jeden Push und Pull Request.
-Bei einem Push auf `main` wird die App automatisch auf GitHub Pages veröffentlicht.
+Bei einem Push auf `main` baut `scripts/build.mjs` die Seite und sie wird automatisch auf GitHub Pages veröffentlicht.
 
 Einmalig in den Repository-Einstellungen: **Settings → Pages → Build and deployment → Source: «GitHub Actions»**.

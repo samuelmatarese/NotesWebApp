@@ -48,4 +48,5 @@ export const SWIPE_FLICK_MIN = 90;
  */
 export const FIT_MIN = 0.75;
 
-export const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+/** jsPDF 2.5.1 liegt im Repo (MIT-Lizenz), damit der PDF-Export auch offline geht */
+export const JSPDF_URL = 'vendor/jspdf/jspdf.umd.min.js';
