@@ -32,10 +32,12 @@ export const hasSel = () => !!sel.im;
 
 /** Rahmen an die Position des ausgewählten Bildes setzen (oder entfernen) */
 export function placeSel() {
-  const ok = sel.im && pref.tool === 'img' && state.book && (sel.p.imgs || []).includes(sel.im);
+  const ok =
+    sel.im && pref.tool === 'img' && state.book && state.book.pages.includes(sel.p) && (sel.p.imgs || []).includes(sel.im);
   const d = ok && pageEl(sel.p);
   if (!d) {
     if (sel.im && !ok) sel.p = sel.im = null;
+    $('#imgDel').disabled = !sel.im;
     box.remove();
     return;
   }
@@ -289,14 +291,17 @@ export function initImages() {
     e.preventDefault();
     insertFiles(files);
   });
-  // Hineinziehen, z. B. aus Fotos in Split View
-  sc.addEventListener('dragover', (e) => {
-    if (state.book && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+  // Hineinziehen, z. B. aus Fotos in Split View. Überall im Editor abfangen: sonst öffnet
+  // Safari die Datei selbst und verlässt die App.
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => {
+    if (state.book && hasFiles(e)) e.preventDefault();
   });
-  sc.addEventListener('drop', (e) => {
-    const files = e.dataTransfer && e.dataTransfer.files;
-    if (!state.book || !files || !files.length) return;
+  document.addEventListener('drop', (e) => {
+    if (!state.book || !hasFiles(e)) return;
     e.preventDefault();
+    const files = e.dataTransfer.files;
+    if (!files || !files.length) return;
     const d = e.target.closest && e.target.closest('.pg');
     insertFiles(files, d, d ? toPage(e.clientX, e.clientY, d) : null);
   });

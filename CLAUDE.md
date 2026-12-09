@@ -27,7 +27,7 @@
 - `.github/workflows/deploy.yml`: Bei jedem Push und Pull Request laufen `node scripts/check.mjs` (Syntax aller Module und von `sw.js`, relative Importe/Exporte, Verweise in `index.html`, Manifest-Icons, `url(…)` im CSS, Platzhalter in `sw.js`) und ein Probe-Build. Bei einem Push auf `main` baut `node scripts/build.mjs _site <commit>` die Seite und veröffentlicht sie auf GitHub Pages.
 
 ## Datenmodell & Speicherung
-- Speicherung in **IndexedDB**: Datenbank `hefte`, Store `books`, keyPath `id`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
+- Speicherung in **IndexedDB**: Datenbank `hefte` (Version 2), Store `books` (keyPath `id`) und Store `imgs` (`{ id, src }`). In `books` stehen die Hefte **ohne** Bilddaten; jedes Bild wird nur einmal in `imgs` geschrieben (`savedImgs` in `store.js`), damit das Speichern nach jedem Strich schnell bleibt. `dbAll()` hängt `src` beim Laden wieder an und löscht Bilder, die zu keinem Heft mehr gehören (gelöschte Bilder und Hefte). Im Speicher (`state.books`) haben Bilder also immer `src`. Gespeichert wird debounced (400 ms nach einer Änderung) sowie bei `pagehide` und `visibilitychange`.
 - Einstellungen liegen in `localStorage` unter `hefte-pref`: `tool` (`pen`, `hl`, `er`, `shape`, `img`), `colors` (gewählte Farbe pro Werkzeug), `width` (Stärke pro Werkzeug in Seiteneinheiten, Bereich `WIDTH_RANGE`; beim Radierer der Radius), `custom` (eigene Farben für `pen`/`hl`, max. `CUSTOM_MAX`), `shape` (Form im Formen-Werkzeug), `snap` (Formen erkennen an/aus), `zoom`, `finger`. `prefs.js` prüft beim Laden alle Werte; ältere Einstellungen mit `size` (Index der drei Stufen) werden in `width` übernommen.
 - Eigene Farben und Stärken gehören zum Gerät, nicht zum Heft. Im Heft steht pro Strich ohnehin `c` und `w`, daher keine Änderung am Datenmodell.
 - Ein Heft sieht so aus:
@@ -63,7 +63,6 @@
   - Im Bild-Werkzeug wählt Antippen ein Bild aus (Rahmen `.isel` als DOM-Element in der Seite, in Prozent positioniert). Ziehen verschiebt, die Ecken ändern die Grösse mit festem Seitenverhältnis (mind. `IMG_MIN`). Das geht auch mit dem Finger: `grabs()` verhindert dann Scrollen und Blättern. Während des Ziehens fehlt das Bild in der Canvas (`hideImg()`) und der Rahmen zeigt es als `<img>`. Entf/Rücktaste löscht, Escape hebt die Auswahl auf.
   - Undo-Operationen `addimg`, `delimg`, `imgmv`. PDF: `PdfCtx.addImg()` bettet das gespeicherte JPEG ein (ID als Alias). PNG-Export lädt die Bilder vorher (`loadImgs()`).
   - Der Radierer löscht keine Bilder.
-  - Bilder machen das Heft-Objekt grösser, und IndexedDB speichert immer das ganze Heft. Werden Hefte mit vielen Bildern beim Schreiben träge, die Bilder in einen eigenen Store auslagern (Datenbank-Version erhöhen, alte Hefte migrieren).
 - Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment, mit der maximalen gezeichneten Strichbreite).
 - Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
