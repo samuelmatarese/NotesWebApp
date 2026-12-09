@@ -26,7 +26,7 @@ try {
   if (saved && typeof saved === 'object') {
     if (['pen', 'hl', 'er'].includes(saved.tool)) pref.tool = saved.tool;
     if (typeof saved.finger === 'boolean') pref.finger = saved.finger;
-    if (ZOOMS[saved.zoom] !== undefined) pref.zoom = saved.zoom;
+    if (Number.isInteger(saved.zoom) && ZOOMS[saved.zoom] !== undefined) pref.zoom = saved.zoom;
     for (const t of ['pen', 'hl']) {
       if (Array.isArray(saved.custom?.[t]))
         pref.custom[t] = [...new Set(saved.custom[t].filter((c) => HEX.test(c)).map((c) => c.toLowerCase()))].slice(-CUSTOM_MAX);

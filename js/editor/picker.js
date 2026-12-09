@@ -36,14 +36,16 @@ function rgb2hsv([r, g, b]) {
 
 let hsv = [0, 0, 0];
 let edit = null; // { t: 'pen'|'hl', i: Index der eigenen Farbe oder -1 für eine neue }
-let wheelV = -1; // Helligkeit, mit der das Rad zuletzt gezeichnet wurde
+let wheelDone = false;
 
 const curHex = () => rgb2hex(hsv2rgb(...hsv));
 
-/** Zeichnet das Rad (Farbton im Kreis, Sättigung nach aussen) mit der aktuellen Helligkeit. */
+/** Zeichnet das Rad (Farbton im Kreis, Sättigung nach aussen) einmal in voller Helligkeit.
+ *  Die Helligkeit zeigt eine schwarze Ebene darüber (#wheelDim), das Rad selbst bleibt. */
 function drawWheel() {
-  if (wheelV === hsv[2]) return;
-  wheelV = hsv[2];
+  $('#wheelDim').style.opacity = 1 - hsv[2];
+  if (wheelDone) return;
+  wheelDone = true;
   const cv = $('#wheel');
   const n = cv.width;
   const R = n / 2;
@@ -57,7 +59,7 @@ function drawWheel() {
       const dist = Math.hypot(dx, dy);
       const a = Math.min(1, Math.max(0, R - dist)); // weicher Rand
       if (!a) continue;
-      const [r, g, b] = hsv2rgb(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360, Math.min(1, dist / R), wheelV);
+      const [r, g, b] = hsv2rgb(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360, Math.min(1, dist / R), 1);
       const o = (py * n + px) * 4;
       d[o] = r;
       d[o + 1] = g;
@@ -165,8 +167,9 @@ export function showSize() {
   $('#wR').value = w;
   $('#wv').textContent = w.toLocaleString('de-CH');
   const cv = $('#wPrev');
-  const k = (view.W || PW) / PW; // Bildschirm-Pixel pro Seiteneinheit
   const maxW = t === 'er' ? 2 * WIDTH_RANGE.er[1] : WIDTH_RANGE[t][1] * 1.45;
+  // Bildschirm-Pixel pro Seiteneinheit wie auf der Seite; nur bei starkem Zoom verkleinert, damit alles Platz hat
+  const k = Math.min((view.W || PW) / PW, 174 / maxW);
   const cssW = cv.clientWidth || 280;
   const cssH = Math.round(Math.min(190, Math.max(64, maxW * k + 16)));
   const dpr = Math.min(3, devicePixelRatio || 1);
@@ -220,6 +223,12 @@ export function initPicker() {
     }
   };
   $('#hexIn').onblur = () => ($('#hexIn').value = curHex());
+  $('#hexIn').onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveColor();
+    } else if (e.key === 'Escape') closeMenu();
+  };
   $('#pkOk').onclick = saveColor;
   $('#pkDel').onclick = deleteColor;
 
