@@ -1,0 +1,20 @@
+/* Bibliothek: Kopfzeile, Raster mit Heftumschlägen */
+#lib{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.lh{display:flex;flex-wrap:wrap;align-items:end;gap:12px 20px;padding:calc(env(safe-area-inset-top) + clamp(24px,4vw,48px)) max(5vw,20px) 8px}
+.lh h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.05;font-weight:700;flex:1 1 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;background:var(--bar);border:1px solid var(--line);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:32px 24px;padding:24px max(5vw,20px) 24px}
+.book{display:flex;flex-direction:column;gap:10px}
+.cover{position:relative;aspect-ratio:3/4;width:100%;border-radius:6px 14px 14px 6px;background:linear-gradient(90deg,rgb(0 0 0/.28) 0 9%,rgb(255 255 255/.12) 9% 10.5%,transparent 10.5%),var(--c);box-shadow:0 1px 0 rgb(255 255 255/.25) inset,0 10px 24px -8px rgb(0 0 0/.35),0 2px 4px rgb(0 0 0/.12);transition:transform .15s}
+.cover:active{transform:scale(.97)}
+.cover .lbl{position:absolute;left:20%;right:9%;top:14%;padding:8px 10px;background:#fbfbf8;color:#1d1d1f;border-radius:4px;font-size:14px;font-weight:600;line-height:1.25;text-align:left;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cover.new{background:transparent;border:2px dashed var(--line);box-shadow:none;display:grid;place-items:center;color:var(--mute);font-weight:600}
+.cover.new span{display:grid;justify-items:center;gap:6px}
+.meta{display:flex;align-items:start;gap:4px}
+.meta>span{flex:1;display:grid}
+.meta b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta small{color:var(--mute);font-size:13px}
+.ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--ink)}
+.ic:active{background:var(--soft)}
+.note{padding:8px max(5vw,20px) calc(env(safe-area-inset-bottom) + 32px);color:var(--mute);font-size:13px;max-width:70ch}

@@ -1,0 +1,62 @@
+# Prüft die App bei jedem Push und Pull Request und deployt sie bei einem Push
+# auf main automatisch auf GitHub Pages.
+#
+# Einmalig nötig: Settings → Pages → Build and deployment → Source: «GitHub Actions»
+
+name: Prüfen & Deployen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # Laufende Deployments auf main nicht abbrechen, nur veraltete PR-Prüfungen
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Prüfen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax, Importe und Verweise prüfen
+        run: node scripts/check.mjs
+
+  build:
+    name: Seite bauen
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nur die Dateien der Web-App einpacken
+        run: |
+          mkdir _site
+          cp -r index.html .nojekyll css js _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Auf GitHub Pages veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
