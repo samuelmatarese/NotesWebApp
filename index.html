@@ -61,31 +61,36 @@
 <!-- ============ EDITOR ============ -->
 <section id="ed" class="view" hidden>
   <div class="tb">
-    <div class="tl">
-      <button class="ic" id="backBtn" aria-label="Zurück zu den Heften"><svg class="i"><use href="#i-back"/></svg></button>
-      <button class="tt" id="bTitle" title="Umbenennen"></button>
-    </div>
-    <div class="tools">
-      <div class="grp">
+    <!-- Zeile 1: Hauptwerkzeuge, Rückgängig/Wiederholen, Menü -->
+    <div class="row1">
+      <div class="tl">
+        <button class="ic" id="backBtn" aria-label="Zurück zu den Heften"><svg class="i"><use href="#i-back"/></svg></button>
+        <button class="tt" id="bTitle" title="Umbenennen"></button>
+      </div>
+      <div class="mtools tools">
         <button class="tool" data-tool="pen" aria-label="Stift"><svg class="i"><use href="#i-pen"/></svg></button>
         <button class="tool" data-tool="hl" aria-label="Marker"><svg class="i"><use href="#i-hl"/></svg></button>
         <button class="tool" data-tool="er" aria-label="Radierer"><svg class="i"><use href="#i-er"/></svg></button>
         <button class="tool" data-tool="shape" aria-label="Formen"><svg class="i"><use href="#i-shape"/></svg></button>
       </div>
-      <div class="grp" id="cols"></div>
-      <div class="grp" id="sizes"></div>
+      <div class="tr">
+        <button class="tool" id="undoBtn" aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg></button>
+        <button class="tool" id="redoBtn" aria-label="Wiederholen"><svg class="i"><use href="#i-redo"/></svg></button>
+        <button class="tool" id="moreBtn" aria-label="Mehr"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
     </div>
-    <div class="tr">
-      <button class="tool" id="undoBtn" aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg></button>
-      <button class="tool" id="redoBtn" aria-label="Wiederholen"><svg class="i"><use href="#i-redo"/></svg></button>
-      <button class="tool" id="moreBtn" aria-label="Mehr"><svg class="i"><use href="#i-more"/></svg></button>
-    </div>
-    <!-- Formen-Auswahl: eigene zweite Zeile unter der Werkzeugleiste, solange das Formen-Werkzeug aktiv ist -->
-    <div class="subbar" id="shapes" hidden>
-      <button class="tool" data-shape="line" aria-label="Gerade"><svg class="i"><use href="#i-sh-line"/></svg></button>
-      <button class="tool" data-shape="tri" aria-label="Dreieck"><svg class="i"><use href="#i-sh-tri"/></svg></button>
-      <button class="tool" data-shape="rect" aria-label="Viereck"><svg class="i"><use href="#i-sh-rect"/></svg></button>
-      <button class="tool" data-shape="circle" aria-label="Kreis"><svg class="i"><use href="#i-sh-circle"/></svg></button>
+    <!-- Zeile 2: Einstellungen des gewählten Werkzeugs (Formen, Farben, Stärke) -->
+    <div class="row2">
+      <div class="ctx tools" id="ctx">
+        <div class="grp" id="shapes" hidden>
+          <button class="tool" data-shape="line" aria-label="Gerade"><svg class="i"><use href="#i-sh-line"/></svg></button>
+          <button class="tool" data-shape="tri" aria-label="Dreieck"><svg class="i"><use href="#i-sh-tri"/></svg></button>
+          <button class="tool" data-shape="rect" aria-label="Viereck"><svg class="i"><use href="#i-sh-rect"/></svg></button>
+          <button class="tool" data-shape="circle" aria-label="Kreis"><svg class="i"><use href="#i-sh-circle"/></svg></button>
+        </div>
+        <div class="grp" id="cols"></div>
+        <div class="grp" id="sizes"></div>
+      </div>
     </div>
     <div class="pop" id="menu" hidden>
       <div class="ms"><span>Papier dieser Seite</span><div class="seg" id="tplSeg"></div></div>
