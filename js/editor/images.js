@@ -210,12 +210,19 @@ async function prepare(file) {
 }
 
 /** Mitte des sichtbaren Teils einer Seite (Seitenkoordinaten) */
-function visibleCenter(d) {
+export function visibleCenter(d) {
   const r = d.getBoundingClientRect();
   const s = sc.getBoundingClientRect();
   const top = Math.max(r.top, s.top);
   const bottom = Math.min(r.bottom, s.bottom);
-  return toPage(r.left + r.width / 2, bottom > top ? (top + bottom) / 2 : r.top + r.height / 2, d);
+  // auch waagrecht: beim Zoomen ist die Seite breiter als der Bildschirm
+  const left = Math.max(r.left, s.left);
+  const right = Math.min(r.right, s.right);
+  return toPage(
+    right > left ? (left + right) / 2 : r.left + r.width / 2,
+    bottom > top ? (top + bottom) / 2 : r.top + r.height / 2,
+    d,
+  );
 }
 
 /**
