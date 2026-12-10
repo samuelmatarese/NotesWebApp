@@ -300,11 +300,11 @@ const copyStroke = (s, dx = 0, dy = 0) => {
 };
 const copyImg = (m, dx = 0, dy = 0) => ({ id: uid(), src: m.src, x: m.x + dx, y: m.y + dy, w: m.w, h: m.h });
 
-export function copyBox() {
+export function copyBox(msg = 'Kopiert') {
   if (!sel.box) return;
   clip = { strokes: sel.strokes.map((s) => copyStroke(s)), imgs: sel.imgs.map((m) => copyImg(m)), box: { ...sel.box } };
   placeBox();
-  toast('Kopiert');
+  toast(msg);
 }
 
 /** Fügt die Zwischenablage mitten im sichtbaren Teil der aktuellen Seite ein und wählt sie aus */
@@ -318,9 +318,10 @@ export function pasteClip() {
   let x = Math.min(PW - b.w, Math.max(0, c.x - b.w / 2));
   let y = Math.min(PH - b.h, Math.max(0, c.y - b.h / 2));
   // genau über dem Original: etwas versetzen, damit man die Kopie sieht
+  // (zur Seitenmitte hin, damit die Kopie nicht über den Rand ragt)
   if (Math.abs(x - b.x) < 1 && Math.abs(y - b.y) < 1) {
-    x += 30;
-    y += 30;
+    x += x + b.w / 2 > PW / 2 ? -30 : 30;
+    y += y + b.h / 2 > PH / 2 ? -30 : 30;
   }
   const dx = x - b.x;
   const dy = y - b.y;
@@ -341,7 +342,7 @@ export function pasteClip() {
 
 export function initSelect() {
   $('#selDel').onclick = deleteBox;
-  $('#selCopy').onclick = copyBox;
+  $('#selCopy').onclick = () => copyBox();
   $('#selPaste').onclick = pasteClip;
   addEventListener('keydown', (e) => {
     if (pref.tool !== 'sel' || !state.book || view.drawing) return;
@@ -353,7 +354,7 @@ export function initSelect() {
       if (k === 'v' ? !clip : !sel.box) return;
       e.preventDefault();
       if (k === 'v') return pasteClip();
-      copyBox();
+      copyBox(k === 'x' ? 'Ausgeschnitten' : 'Kopiert');
       if (k === 'x') deleteBox();
       return;
     }
