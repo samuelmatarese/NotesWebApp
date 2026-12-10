@@ -9,6 +9,7 @@ import { push } from './history.js';
 import { closeMenu } from './toolbar.js';
 import { shapePts, recognize } from './shapes.js';
 import { imgDown, imgMove, imgUp, grabs } from './images.js';
+import { selDown, selMove, selUp, selGrabs } from './select.js';
 import { toPts } from '../model.js';
 import { makeFilter } from './smooth.js';
 
@@ -113,6 +114,11 @@ function onDown(e) {
     if (e.pointerType !== 'mouse' || e.button === 0) imgDown(e, d);
     return;
   }
+  // Auswählen: Viereck aufziehen (wie Zeichnen) oder die Auswahl verschieben (auch mit dem Finger)
+  if (pref.tool === 'sel') {
+    if (e.pointerType !== 'mouse' || e.button === 0) selDown(e, d, canDraw(e));
+    return;
+  }
   if (!canDraw(e)) return;
   e.preventDefault();
   closeMenu();
@@ -153,6 +159,7 @@ function onMove(e) {
   const drawing = view.drawing;
   if (!drawing || e.pointerId !== drawing.id) return;
   if (drawing.img) return imgMove(e);
+  if (drawing.sel) return selMove(e);
   const r = drawing.d.getBoundingClientRect();
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!evs.length) evs = [e];
@@ -183,6 +190,7 @@ function onUp(e) {
   const drawing = view.drawing;
   if (!drawing || (e && e.pointerId !== drawing.id)) return;
   if (drawing.img) return imgUp();
+  if (drawing.sel) return selUp();
   const { d, p, er, shape } = drawing;
   let { st } = drawing;
   view.drawing = null;
@@ -220,7 +228,7 @@ export function initInput() {
     (e) => {
       if (!e.target.closest || !e.target.closest('.pg')) return;
       for (const t of e.changedTouches)
-        if (t.touchType === 'stylus' || pref.finger || grabs(e.target, t.clientX, t.clientY)) {
+        if (t.touchType === 'stylus' || pref.finger || grabs(e.target, t.clientX, t.clientY) || selGrabs(e.target)) {
           e.preventDefault();
           return;
         }

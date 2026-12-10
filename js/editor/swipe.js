@@ -12,6 +12,7 @@ import { sc, view } from './view.js';
 import { pageLeft } from './editor.js';
 import { goTo, slotAt } from './pages.js';
 import { grabs } from './images.js';
+import { selGrabs } from './select.js';
 
 let g = null; // laufende Geste: { id, x0, y0, left0, dir, hist: [[t, x], …] }
 
@@ -28,7 +29,7 @@ function onStart(e) {
   }
   const t = e.changedTouches[0];
   // Pencil schreibt; im Bild-Werkzeug verschiebt der Finger ein Bild
-  if (t.touchType === 'stylus' || grabs(e.target, t.clientX, t.clientY)) return;
+  if (t.touchType === 'stylus' || grabs(e.target, t.clientX, t.clientY) || selGrabs(e.target)) return;
   g = { id: t.identifier, x0: t.clientX, y0: t.clientY, left0: sc.scrollLeft, dir: null, hist: [] };
 }
 

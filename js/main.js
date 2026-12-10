@@ -11,6 +11,7 @@ import { initSwipe } from './editor/swipe.js';
 import { initExport } from './editor/export.js';
 import { initPicker } from './editor/picker.js';
 import { initImages } from './editor/images.js';
+import { initSelect } from './editor/select.js';
 import { toast } from './ui.js';
 
 initStore();
@@ -24,6 +25,7 @@ initSwipe();
 initExport();
 initPicker();
 initImages();
+initSelect();
 
 /** Service Worker für die Offline-Nutzung (sw.js) */
 function registerSW() {

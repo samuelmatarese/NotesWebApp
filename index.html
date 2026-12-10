@@ -30,6 +30,7 @@
   <symbol id="i-sh-rect" viewBox="0 0 24 24"><rect x="4.5" y="6.5" width="15" height="11" rx="1"/></symbol>
   <symbol id="i-sh-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
   <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></symbol>
+  <symbol id="i-sel" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" /><path d="M11 4h2M11 20h2M4 11v2M20 11v2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -75,6 +76,7 @@
         <button class="tool" data-tool="er" aria-label="Radierer"><svg class="i"><use href="#i-er"/></svg></button>
         <button class="tool" data-tool="shape" aria-label="Formen"><svg class="i"><use href="#i-shape"/></svg></button>
         <button class="tool" data-tool="img" aria-label="Bild"><svg class="i"><use href="#i-img"/></svg></button>
+        <button class="tool" data-tool="sel" aria-label="Auswählen"><svg class="i"><use href="#i-sel"/></svg></button>
       </div>
       <div class="tr">
         <button class="tool" id="undoBtn" aria-label="Rückgängig"><svg class="i"><use href="#i-undo"/></svg></button>
@@ -94,6 +96,10 @@
         <div class="grp" id="imgs" hidden>
           <button class="tbtn" id="imgAdd"><svg class="i"><use href="#i-plus"/></svg>Bild einfügen</button>
           <button class="tbtn" id="imgDel" disabled><svg class="i"><use href="#i-trash"/></svg>Löschen</button>
+        </div>
+        <div class="grp" id="selBar" hidden>
+          <span class="tipp">Viereck aufziehen, dann verschieben</span>
+          <button class="tbtn" id="selDel" disabled><svg class="i"><use href="#i-trash"/></svg>Löschen</button>
         </div>
         <div class="grp" id="cols"></div>
         <div class="grp" id="sizes"></div>

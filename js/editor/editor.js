@@ -8,6 +8,7 @@ import { renderLib } from '../library.js';
 import { sc, inner, view } from './view.js';
 import { drawPage, clearCaches, dropImgs } from './render.js';
 import { placeSel, clearSel } from './images.js';
+import { placeBox, clearBox } from './select.js';
 import { resetHistory } from './history.js';
 import { addPage, updCur } from './pages.js';
 import { renderTools, closeMenu } from './toolbar.js';
@@ -71,6 +72,7 @@ function closeBook() {
   inner.innerHTML = '';
   view.pageEls = [];
   clearSel();
+  clearBox();
   clearCaches();
   $('#ed').hidden = true;
   $('#lib').hidden = false;
@@ -115,6 +117,7 @@ export function buildPages() {
   layout();
   view.pageEls.forEach((d) => io.observe(d));
   placeSel(); // Auswahlrahmen eines Bildes wieder anbringen
+  placeBox();
 }
 
 /** scrollLeft, bei dem Seite `i` mittig steht */
