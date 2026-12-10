@@ -204,6 +204,7 @@ export function clearCaches() {
   cache = new WeakMap();
   imgCache = new WeakMap();
   hiddenImg = null;
+  hiddenSel = null;
 }
 
 /** Zwischengespeicherte Stiftform verwerfen (nach dem Verschieben eines Strichs) */

@@ -147,8 +147,8 @@ export function selDown(e, d, draw) {
   const pt = toPage(e.clientX, e.clientY, d);
   const move = sel.p === d._p && inBox(sel.box, pt.x, pt.y);
   if (!move) {
+    if (!draw) return; // Finger ausserhalb der Auswahl: scrollen bzw. blättern, Auswahl bleibt
     deselectBox();
-    if (!draw) return; // Finger ausserhalb der Auswahl: scrollen bzw. blättern
   }
   e.preventDefault();
   closeMenu();
