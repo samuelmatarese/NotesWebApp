@@ -1,7 +1,7 @@
 /* Bibliothek: Hefte anzeigen, anlegen, umbenennen, löschen, Sicherung laden */
-import { COVERS, TPL, BACKUP_EVERY_DAYS, BACKUP_SNOOZE_DAYS } from './config.js';
+import { COVERS, TPL, BACKUP_EVERY_DAYS, BACKUP_SNOOZE_DAYS, STORAGE_WARN } from './config.js';
 import { $, esc, fmtDate, pages } from './util.js';
-import { state, dbPut, dbDel, flush, loadPages, release, pageCount, hasPages } from './store.js';
+import { state, persisting, dbPut, dbDel, flush, loadPages, release, pageCount, hasPages } from './store.js';
 import { dialog, toast } from './ui.js';
 import { makeBook, readBackup, toBackupAll } from './model.js';
 import { shareFile } from './files.js';
@@ -22,6 +22,59 @@ export function renderLib() {
     $('#libNote').textContent =
       'Speichern ist in diesem Browser nicht verfügbar: Hefte gehen beim Schliessen verloren. Sichere sie mit «Alle sichern».';
   renderHint();
+  renderStorage();
+}
+
+/* ---------- Speicheranzeige ---------- */
+
+/** Bytes als «12.3 MB» bzw. «4.2 GB» */
+function fmtBytes(n) {
+  const u = ['KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  n /= 1024;
+  while (n >= 1000 && i < u.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${n.toLocaleString('de-CH', { maximumFractionDigits: n < 10 ? 1 : 0 })} ${u[i]}`;
+}
+
+let stoSeq = 0;
+/** Belegter und freier Speicher (navigator.storage.estimate) und ob die Daten dauerhaft gespeichert sind */
+export async function renderStorage() {
+  const el = $('#stoNote');
+  const st = navigator.storage;
+  if (state.noDB || !st || !st.estimate) return void (el.hidden = true);
+  const seq = ++stoSeq;
+  const persisted = async () => {
+    try {
+      await persisting;
+      return st.persisted ? await st.persisted() : null;
+    } catch {
+      return null;
+    }
+  };
+  let est, per;
+  try {
+    [est, per] = await Promise.all([st.estimate(), persisted()]);
+  } catch {
+    return void (el.hidden = true);
+  }
+  if (seq !== stoSeq) return; // inzwischen neu aufgerufen
+  const used = +est.usage || 0;
+  const quota = +est.quota || 0;
+  let t = `Speicher: ${fmtBytes(used)} belegt`;
+  if (quota > used) t += ` · ${fmtBytes(quota - used)} frei`;
+  const full = quota > 0 && used / quota > STORAGE_WARN;
+  if (full)
+    t +=
+      ' – der Speicher ist fast voll. Sichere deine Hefte und lösche nicht mehr benötigte.' +
+      (per === false ? ' Die Daten sind nicht dauerhaft zugesichert: Das System kann sie bei Speichermangel löschen.' : '');
+  else if (per === true) t += ' · dauerhaft gespeichert ✓';
+  else if (per === false) t += ' · nicht dauerhaft zugesichert: Bei Speichermangel kann das System die Daten löschen. Sichere regelmässig.';
+  el.textContent = t;
+  el.classList.toggle('warn', full);
+  el.hidden = false;
 }
 
 /* ---------- Gesamtsicherung und Erinnerung ---------- */

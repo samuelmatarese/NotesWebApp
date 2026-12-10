@@ -70,6 +70,9 @@ allen Heften und öffnet das Teilen-Menü (auf dem iPad z. B. «In Dateien siche
 länger als 7 Tage nicht gesichert und seither etwas geändert, erinnert die Bibliothek daran.
 «Sicherung laden» stellt einzelne Hefte oder alle wieder her, ohne Hefte doppelt anzulegen.
 
+Unter den Heften zeigt die Bibliothek, wie viel Speicher belegt und wie viel noch frei ist, und ob das
+System die Daten dauerhaft aufbewahrt (sonst darf es sie bei Speichermangel löschen). Ab 80 % belegt warnt sie.
+
 ## Offline
 
 Beim ersten Öffnen mit Internet lädt der Service Worker alle Dateien der App aufs Gerät.
