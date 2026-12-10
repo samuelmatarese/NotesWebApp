@@ -52,6 +52,7 @@
   - Einzelnes Heft (⋯ → «Sicherung speichern»): `{ app: 'hefte', v: 1, book }`. Beim Import bekommt das Heft eine neue ID (also eine Kopie).
   - Alle Hefte («Alle sichern» in der Bibliothek): `{ app: 'hefte', v: 1, at, books: [ … ] }`. Die Hefte behalten ID und `updated`. Beim Import wird ein vorhandenes Heft nicht doppelt angelegt; ist die Version in der Sicherung neuer, fragt die App einmal «Ersetzen» oder «Behalten».
 - «Alle sichern» öffnet das Teilen-Menü (`shareFile()` in `files.js`, auf dem iPad «In Dateien sichern» → iCloud Drive), ohne Teilen-Menü wird heruntergeladen. Schreiben ohne Zutun des Nutzers ist einer Web-App auf dem iPad nicht möglich. `localStorage` `hefte-backup` = `{ at, snooze }`: Zeitpunkt der letzten Gesamtsicherung und bis wann «Später» die Erinnerung vertagt. Die Bibliothek zeigt einen Hinweis, wenn seit der letzten Sicherung Hefte geändert wurden und sie länger als `BACKUP_EVERY_DAYS` (7) her ist.
+- **Speicheranzeige** in der Bibliothek (`#stoNote`, `renderStorage()` in library.js, bei jedem `renderLib()`): belegter und freier Speicher aus `navigator.storage.estimate()` (ganze Website inkl. Cache des Service Workers) und ob die Daten dauerhaft gespeichert sind (`navigator.storage.persisted()`; angefragt wird das mit `persist()` in `initStore()`). Ab `STORAGE_WARN` (80 %) belegt erscheint eine Warnung. Fehlt die API oder ist `state.noDB`, bleibt die Zeile verborgen. Welche Werte Safari auf dem iPad liefert, ist nicht geprüft.
 - **Wichtig:** Ändert sich das Datenmodell, müssen bestehende Hefte und Sicherungen weiter laden. Also Felder migrieren und keine Keys umbenennen.
 
 ## Wichtige Umsetzungsdetails
@@ -83,7 +84,7 @@
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), Glättung gegen Zittern (3 Stufen), Bilder (einfügen, verschieben, Grösse ändern), Auswählen per Viereck (verschieben, kopieren, einfügen, löschen), zweizeilige Werkzeugleiste, 4 Papierarten mit wählbarem Linienabstand, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), Glättung gegen Zittern (3 Stufen), Bilder (einfügen, verschieben, Grösse ändern), Auswählen per Viereck (verschieben, kopieren, einfügen, löschen), zweizeilige Werkzeugleiste, 4 Papierarten mit wählbarem Linienabstand, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, Speicheranzeige in der Bibliothek, JSON-Import (einzeln oder alle).
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 

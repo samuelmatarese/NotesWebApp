@@ -84,6 +84,8 @@ export const HEX = /^#[0-9a-f]{6}$/i;
 /** Erinnerung an die Gesamtsicherung: nach so vielen Tagen mit Änderungen; «Später» vertagt um so viele Tage */
 export const BACKUP_EVERY_DAYS = 7;
 export const BACKUP_SNOOZE_DAYS = 1;
+/** Ab diesem Anteil belegt (von navigator.storage.estimate().quota) warnt die Bibliothek */
+export const STORAGE_WARN = 0.8;
 
 /** Maximale Länge des Undo-Stacks */
 export const UNDO_MAX = 300;
