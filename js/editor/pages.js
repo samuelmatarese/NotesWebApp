@@ -45,7 +45,9 @@ export function goTo(i, smooth = true) {
 /** Fügt an Index `i` eine leere Seite mit dem Papier der aktuellen Seite ein. */
 export function addPage(i) {
   const book = state.book;
-  const pg = makePage((book.pages[Math.min(view.cur, book.pages.length - 1)] || {}).tpl || book.tpl);
+  const src = book.pages[Math.min(view.cur, book.pages.length - 1)] || {};
+  const pg = makePage(src.tpl || book.tpl);
+  if (src.gap) pg.gap = src.gap; // gleicher Linienabstand wie die aktuelle Seite
   book.pages.splice(i, 0, pg);
   push({ k: 'addpg', i, pg });
   buildPages();
