@@ -33,6 +33,16 @@ export const HL = ['#ffe14d', '#7cf0a0', '#ff8fc7', '#7cc8ff', '#ffb347'];
 /** Papierarten: Schlüssel → Bezeichnung */
 export const TPL = { blank: 'Leer', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte' };
 
+/**
+ * Abstand von Linien, Karos und Punkten (Seiteneinheiten; 1000 = 210 mm), wählbar pro Seite (`p.gap`).
+ * Fehlt `gap` (ältere Seiten), gilt der frühere Abstand GAP_DEFAULT. Erlaubt beim Import: GAP_RANGE.
+ */
+export const GAPS = [24, 33, 42, 52];
+export const GAP_DEFAULT = { lined: 42, grid: 40, dots: 40 };
+export const GAP_RANGE = [10, 120];
+/** Abstand in mm für die Anzeige */
+export const gapMm = (g) => Math.round((g * 210) / PW);
+
 /** Strichstärken pro Werkzeug: drei Schnellwahl-Stufen (Seiteneinheiten, Seite 1000 breit) */
 export const SIZES = { pen: [1.8, 3.2, 6], hl: [14, 22, 34], er: [8, 18, 36] };
 

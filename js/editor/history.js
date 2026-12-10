@@ -4,6 +4,7 @@
  *   { k:'add',   p, st }           Strich hinzugefügt
  *   { k:'er',    p, list:[[i,s]] } Striche radiert (mit ursprünglichem Index)
  *   { k:'tpl',   p, from, to }     Papier geändert
+ *   { k:'gap',   p, from, to }     Linienabstand geändert (from fehlt bei älteren Seiten)
  *   { k:'addpg', i, pg }           Seite eingefügt
  *   { k:'delpg', i, pg }           Seite gelöscht
  *   { k:'addimg', p, im }          Bild eingefügt
@@ -69,6 +70,11 @@ function apply(op, back) {
     Object.assign(op.im, back ? op.from : op.to);
     refresh(op.p);
     imgsChanged();
+  } else if (op.k === 'gap') {
+    if (back ? op.from : op.to) op.p.gap = back ? op.from : op.to;
+    else delete op.p.gap;
+    refresh(op.p);
+    renderTpl();
   } else if (op.k === 'tpl') {
     op.p.tpl = back ? op.from : op.to;
     refresh(op.p);

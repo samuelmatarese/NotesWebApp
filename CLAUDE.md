@@ -40,12 +40,13 @@
 - Ein Heft sieht so aus:
   ```js
   { id, title, color /*#rrggbb*/, tpl /*Standard-Papier*/, updated /*ms*/,
-    pages: [ { id, tpl: 'blank'|'lined'|'grid'|'dots',
+    pages: [ { id, tpl: 'blank'|'lined'|'grid'|'dots', gap /*optional: Linienabstand in Seiteneinheiten*/,
                strokes: [ { t: 'pen'|'hl', c: '#rrggbb', w: Zahl, pts: [x,y,druck, x,y,druck, …] } ],
                imgs: [ { id, src: 'data:image/jpeg;base64,…', x, y, w, h } ] /* optional, fehlt bei älteren Seiten */ } ] }
   ```
 - Bilder stehen als data-URL direkt im Heft (und damit in jeder Sicherung). Beim Import gelten nur `data:image/jpeg` und `data:image/png` (keine externen Adressen). Code liest immer `p.imgs || []`.
 - **`pts` ist im Speicher und in IndexedDB ein `Float32Array`** (rund ein Drittel des Speichers gegenüber normalen Arrays; gemessen: normale Seite 263 statt etwa 800 KB). Während des Zeichnens ist `pts` ein normales Array, `onUp()` wandelt es mit `toPts()` (model.js) um. `loadPages()` und `cleanBook()` wandeln ältere Seiten bzw. Sicherungen ebenfalls um. In Sicherungen (.json) steht `pts` als gewöhnliche Zahlenliste, gerundet auf 2 Nachkommastellen (Druck: 3) über `ptsJson()`. Code liest `pts` nur über Index und `length`: Gespeicherte `pts` haben kein `push`, und `map`/`slice` liefern wieder ein Float32Array (für ein normales Array `Array.from()`). Beim Import müssen alle Werte endlich sein und höchstens 1e5 betragen (`ptNum()`).
+- **Linienabstand** (`p.gap`, Menü «Linienabstand» unter «Papier dieser Seite», nur sichtbar bei Liniert, Kariert, Punkte): Stufen `GAPS` = 24/33/42/52 Einheiten (5/7/9/11 mm), gilt für Linien, Karos und Punkte. Fehlt `gap` (ältere Seiten), gilt der frühere Abstand `GAP_DEFAULT` (Liniert 42, Kariert/Punkte 40); markiert wird dann die nächste Stufe. Neue Seiten übernehmen `gap` der aktuellen Seite. Undo-Operation `gap`. Beim Import nur Zahlen in `GAP_RANGE` (10–120), sonst fällt `gap` weg.
 - Seitenkoordinaten sind **normalisiert auf 1000 × 1414** (A4-Verhältnis, `PW`/`PH`) und hängen damit nicht von der Bildschirmgrösse ab.
 - Sicherungsformate (.json), beide werden von `readBackup()` in `model.js` gelesen, alles wird validiert und bereinigt:
   - Einzelnes Heft (⋯ → «Sicherung speichern»): `{ app: 'hefte', v: 1, book }`. Beim Import bekommt das Heft eine neue ID (also eine Kopie).
@@ -73,14 +74,14 @@
   - Undo-Operationen `addimg`, `delimg`, `imgmv`. PDF: `pdfImages()` rechnet jedes Bild vorher neu als JPEG (`PDF_IMG_QUALITY`) in der Grösse, in der es auf der Seite steht, bei `PDF_IMG_DPI` (200 dpi); `PdfCtx.addImg()` bettet es ein (ID als Alias). PNG-Export lädt die Bilder vorher (`loadImgs()`).
   - Der Radierer löscht keine Bilder.
 - Der Radierer löscht ganze Striche (Treffertest über den Abstand Punkt–Segment, mit der maximalen gezeichneten Strichbreite).
-- Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
+- Undo/Redo arbeitet mit einem Operations-Stack (`add`, `er`, `tpl`, `gap`, `addpg`, `delpg`, max. 300 Einträge) und gilt pro geöffnetem Heft.
 - Wegen `prompt`/`confirm` war die Artifact-Vorschau eingeschränkt, deshalb gibt es eigene Dialoge (`dialog()`) und Toasts (`toast()`).
 - Safari auf dem iPad gibt `<button>` eigenes Padding. `base.css` setzt das zurück, sonst sitzen Icons und Auswahlringe schief. Prüfen lässt sich das nur auf echtem Safari, Chromium zeigt den Fehler nicht.
 - **Werkzeugleiste** (vom Nutzer so gewünscht) mit zwei festen Zeilen: Zeile 1 (`.row1`) Zurück und Titel, mittig die Hauptwerkzeuge Stift, Marker, Radierer, Formen, Bild, rechts Rückgängig, Wiederholen, Menü. Zeile 2 (`.row2`, `#ctx`) zeigt nur die Einstellungen des gewählten Werkzeugs: Stift/Marker Farben und Stärke, Radierer Grösse, Formen die Formen plus Farben und Stärke des Stifts, Bild «Bild einfügen» und «Löschen». Beide Zeilen haben eine feste Höhe, damit beim Werkzeugwechsel nichts springt; passt Zeile 2 nicht, lässt sie sich waagrecht schieben. Klicks beider Zeilen (`.tools`) laufen über denselben Handler in `toolbar.js`.
 - Design: Tischgrau als Hintergrund, weisses Papier, Kobalt (`#2f5bea`) als Akzent. Hell/Dunkel über `light-dark()`. Touch-Ziele mindestens 44 px, Safe-Area-Insets werden berücksichtigt.
 
 ## Stand
-Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), Glättung gegen Zittern (3 Stufen), Bilder (einfügen, verschieben, Grösse ändern), zweizeilige Werkzeugleiste, 4 Papierarten, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
+Fertig und online: offline nutzbar (Service Worker), Bibliothek (Hefte anlegen, umbenennen, löschen), Stift, Marker, Radierer, Farben (Vorgaben plus eigene über ein Farbrad), Stärken (3 Stufen plus Schieberegler), Formen (Werkzeug und Erkennung beim Stillhalten), Glättung gegen Zittern (3 Stufen), Bilder (einfügen, verschieben, Grösse ändern), zweizeilige Werkzeugleiste, 4 Papierarten mit wählbarem Linienabstand, Seiten einfügen und löschen, Zoom, Undo/Redo, Seitenanzeige, Export als PNG, PDF (Vektorgrafik) und JSON, Sicherung aller Hefte mit Erinnerung, JSON-Import (einzeln oder alle).
 
 Noch nicht auf einem echten iPad getestet. Erstes Feedback des Nutzers dazu abwarten.
 

@@ -1,5 +1,5 @@
 /* Werkzeugleiste und Menü (⋯) */
-import { INK, HL, TPL, ZOOMS, SIZES, SMOOTH_NAMES } from '../config.js';
+import { INK, HL, TPL, ZOOMS, SIZES, SMOOTH_NAMES, GAPS, GAP_DEFAULT, gapMm } from '../config.js';
 import { $ } from '../util.js';
 import { pref, savePref, inkTool } from '../prefs.js';
 import { state, dirty } from '../store.js';
@@ -62,6 +62,13 @@ export function renderTpl() {
   $('#tplSeg').innerHTML = Object.entries(TPL)
     .map(([k, t]) => `<button data-t="${k}" class="${p.tpl === k ? 'on' : ''}">${t}</button>`)
     .join('');
+  // Abstand: nur bei Papier mit Linien, Karos oder Punkten; markiert ist die nächste Stufe
+  $('#gapRow').hidden = p.tpl === 'blank';
+  const g = p.gap || GAP_DEFAULT[p.tpl] || GAPS[2];
+  const near = GAPS.reduce((a, b) => (Math.abs(b - g) < Math.abs(a - g) ? b : a));
+  $('#gapSeg').innerHTML = GAPS.map(
+    (v) => `<button data-g="${v}" class="${v === near ? 'on' : ''}">${gapMm(v)} mm</button>`,
+  ).join('');
 }
 
 /** Stufen der Glättung im Menü */
@@ -124,6 +131,20 @@ export function initToolbar() {
     const op = { k: 'tpl', p, from: p.tpl, to: b.dataset.t };
     p.tpl = op.to;
     book.tpl = op.to;
+    push(op);
+    refresh(p);
+    renderTpl();
+    dirty(p);
+  };
+
+  $('#gapSeg').onclick = (e) => {
+    const b = e.target.closest('button[data-g]');
+    if (!b) return;
+    const p = state.book.pages[view.cur];
+    const to = +b.dataset.g;
+    if (p.gap === to) return;
+    const op = { k: 'gap', p, from: p.gap, to };
+    p.gap = to;
     push(op);
     refresh(p);
     renderTpl();

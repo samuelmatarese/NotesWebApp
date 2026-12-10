@@ -2,6 +2,7 @@
  *
  * Heft: { id, title, color, tpl, updated,
  *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
+ *                    gap?: Linienabstand (fehlt = früherer Abstand),
  *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
  * `imgs` fehlt bei älteren Seiten (= keine Bilder).
  * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 statt 8 Byte pro Zahl, gemessen etwa ein Drittel des Speichers), in Sicherungen
@@ -9,7 +10,7 @@
  *
  * Wichtig: Ändert sich das Modell, müssen alte Hefte und Sicherungen weiter laden.
  */
-import { COVERS, HEX, TPL } from './config.js';
+import { COVERS, HEX, TPL, GAP_RANGE } from './config.js';
 import { uid } from './util.js';
 
 export const makePage = (tpl) => ({ id: uid(), tpl, strokes: [] });
@@ -80,6 +81,7 @@ function cleanBook(src, keepId) {
     pages: src.pages.map((p) => ({
       id: uid(),
       tpl: TPL[p && p.tpl] ? p.tpl : 'blank',
+      ...(num(p && p.gap) && p.gap >= GAP_RANGE[0] && p.gap <= GAP_RANGE[1] ? { gap: p.gap } : {}),
       strokes: (Array.isArray(p && p.strokes) ? p.strokes : [])
         .filter(validStroke)
         .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: toPts(s.pts) })),

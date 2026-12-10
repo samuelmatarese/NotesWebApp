@@ -1,5 +1,5 @@
 /* Zeichnen: Papier, Striche, Treffertest für den Radierer */
-import { PW, PH, SMOOTH_STEP } from '../config.js';
+import { PW, PH, SMOOTH_STEP, GAP_DEFAULT } from '../config.js';
 import { canvasScale } from '../util.js';
 import { view } from './view.js';
 
@@ -41,7 +41,7 @@ export function drawOnPage(d, s) {
 
 /** Papier, Bilder, dann Marker (unter der Tinte), dann Stift. */
 export function paint(x, p) {
-  drawTpl(x, p.tpl);
+  drawTpl(x, p.tpl, p.gap);
   drawImgs(x, p);
   for (const s of p.strokes) if (s.t === 'hl') drawStroke(x, s);
   for (const s of p.strokes) if (s.t === 'pen') drawStroke(x, s);
@@ -95,13 +95,14 @@ export function dropImgs(p) {
   for (const im of p.imgs || []) imgCache.delete(im);
 }
 
-function drawTpl(x, t) {
+function drawTpl(x, t, gap) {
+  const g = gap || GAP_DEFAULT[t];
   x.save();
   if (t === 'lined') {
     x.strokeStyle = '#c5d2e6';
     x.lineWidth = 1.3;
     x.beginPath();
-    for (let y = 150; y < PH - 50; y += 42) {
+    for (let y = 150; y < PH - 50; y += g) {
       x.moveTo(60, y);
       x.lineTo(PW - 60, y);
     }
@@ -110,19 +111,19 @@ function drawTpl(x, t) {
     x.strokeStyle = '#dde3ec';
     x.lineWidth = 1;
     x.beginPath();
-    for (let v = 40; v < PW; v += 40) {
+    for (let v = g; v < PW; v += g) {
       x.moveTo(v, 0);
       x.lineTo(v, PH);
     }
-    for (let v = 40; v < PH; v += 40) {
+    for (let v = g; v < PH; v += g) {
       x.moveTo(0, v);
       x.lineTo(PW, v);
     }
     x.stroke();
   } else if (t === 'dots') {
     x.fillStyle = '#b4bdc9';
-    for (let i = 40; i < PW; i += 40)
-      for (let j = 40; j < PH; j += 40) {
+    for (let i = g; i < PW; i += g)
+      for (let j = g; j < PH; j += g) {
         x.beginPath();
         x.arc(i, j, 1.9, 0, 7);
         x.fill();
