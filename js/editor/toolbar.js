@@ -139,7 +139,8 @@ export function initToolbar() {
 
   $('#gapSeg').onclick = (e) => {
     const b = e.target.closest('button[data-g]');
-    if (!b) return;
+    // die markierte Stufe nochmals antippen ändert nichts (bei älteren Seiten ist sie nur die nächste)
+    if (!b || b.classList.contains('on')) return;
     const p = state.book.pages[view.cur];
     const to = +b.dataset.g;
     if (p.gap === to) return;

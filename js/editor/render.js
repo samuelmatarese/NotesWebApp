@@ -122,12 +122,20 @@ function drawTpl(x, t, gap) {
     x.stroke();
   } else if (t === 'dots') {
     x.fillStyle = '#b4bdc9';
-    for (let i = g; i < PW; i += g)
-      for (let j = g; j < PH; j += g) {
-        x.beginPath();
-        x.arc(i, j, 1.9, 0, 7);
-        x.fill();
-      }
+    if (x.dots) {
+      // PDF: alle Punkte in einem Pfad (sonst pro Punkt ein Kreis, bei 5 mm rund 3× grössere Dateien)
+      const list = [];
+      for (let i = g; i < PW; i += g) for (let j = g; j < PH; j += g) list.push(i, j);
+      x.dots(list, 1.9);
+    } else {
+      x.beginPath();
+      for (let i = g; i < PW; i += g)
+        for (let j = g; j < PH; j += g) {
+          x.moveTo(i + 1.9, j);
+          x.arc(i, j, 1.9, 0, 7);
+        }
+      x.fill();
+    }
   }
   x.restore();
 }

@@ -165,6 +165,23 @@ class PdfCtx {
     this.ops.push(['z']);
   }
 
+  /**
+   * Viele gleich grosse Punkte (Punktpapier) als ein Pfad aus Linien der Länge 0 mit runden Enden:
+   * PDF zeichnet diese als gefüllte Kreise, braucht aber nur einen Befehl pro Punkt.
+   */
+  dots(list, r) {
+    const { doc, k } = this;
+    this.setAlpha();
+    doc.setDrawColor(...rgb(this.fillStyle));
+    doc.setLineWidth(2 * r * k);
+    doc.setLineCap('round');
+    for (let i = 0; i < list.length; i += 2) {
+      doc.moveTo(list[i] * k, list[i + 1] * k);
+      doc.lineTo(list[i] * k, list[i + 1] * k);
+    }
+    doc.stroke();
+  }
+
   /** Nur ganze Kreise (mehr braucht render.js nicht) */
   arc(x, y, r) {
     this.ops.push(['o', x, y, r]);
