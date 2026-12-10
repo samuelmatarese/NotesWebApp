@@ -1,5 +1,5 @@
 /* Einstellungen merken (localStorage «hefte-pref») */
-import { INK, HL, HEX, SIZES, WIDTH_RANGE, CUSTOM_MAX, ZOOMS, SHAPES } from './config.js';
+import { INK, HL, HEX, SIZES, WIDTH_RANGE, CUSTOM_MAX, ZOOMS, SHAPES, SMOOTH } from './config.js';
 
 const KEY = 'hefte-pref';
 
@@ -14,6 +14,8 @@ export const pref = {
   shape: 'line',
   /** Formen erkennen, wenn der Stift am Ende eines Strichs kurz still steht */
   snap: true,
+  /** Glättung gegen Zittern: 0 aus, 1 leicht, 2 stark (SMOOTH in config.js) */
+  smooth: 1,
   finger: false,
   zoom: 2,
 };
@@ -34,6 +36,7 @@ try {
     if (['pen', 'hl', 'er', 'shape', 'img'].includes(saved.tool)) pref.tool = saved.tool;
     if (SHAPES.includes(saved.shape)) pref.shape = saved.shape;
     if (typeof saved.snap === 'boolean') pref.snap = saved.snap;
+    if (Number.isInteger(saved.smooth) && SMOOTH[saved.smooth] !== undefined) pref.smooth = saved.smooth;
     if (typeof saved.finger === 'boolean') pref.finger = saved.finger;
     if (Number.isInteger(saved.zoom) && ZOOMS[saved.zoom] !== undefined) pref.zoom = saved.zoom;
     for (const t of ['pen', 'hl']) {
