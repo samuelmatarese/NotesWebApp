@@ -42,6 +42,7 @@ js/                   ES-Module, direkt vom Browser geladen
     shapes.js         Formen (Gerade, Dreieck, Viereck, Kreis) erzeugen und erkennen
     smooth.js         Glättung der Stifteingabe gegen Zittern (One Euro Filter)
     images.js         Bilder einfügen, auswählen, verschieben, Grösse ändern, löschen
+    select.js         Auswählen per Viereck: verschieben und löschen
     export.js         PNG, PDF, JSON
     pdf.js            PDF als Vektorgrafik (Canvas-Befehle → jsPDF)
 scripts/check.mjs     Prüfskript (Syntax, Importe, Verweise) für die Pipeline

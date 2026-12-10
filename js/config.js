@@ -37,6 +37,9 @@ export const TPL = { blank: 'Leer', lined: 'Liniert', grid: 'Kariert', dots: 'Pu
  * Abstand von Linien, Karos und Punkten (Seiteneinheiten; 1000 = 210 mm), wählbar pro Seite (`p.gap`).
  * Fehlt `gap` (ältere Seiten), gilt der frühere Abstand GAP_DEFAULT. Erlaubt beim Import: GAP_RANGE.
  */
+/** Auswählen: so viel (Seiteneinheiten) vom Rahmen bleibt beim Verschieben mindestens auf der Seite */
+export const SEL_KEEP = 20;
+
 export const GAPS = [24, 33, 42, 52];
 export const GAP_DEFAULT = { lined: 42, grid: 40, dots: 40 };
 export const GAP_RANGE = [10, 120];

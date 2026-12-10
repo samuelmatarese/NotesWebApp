@@ -43,8 +43,14 @@ export function drawOnPage(d, s) {
 export function paint(x, p) {
   drawTpl(x, p.tpl, p.gap);
   drawImgs(x, p);
-  for (const s of p.strokes) if (s.t === 'hl') drawStroke(x, s);
-  for (const s of p.strokes) if (s.t === 'pen') drawStroke(x, s);
+  for (const s of p.strokes) if (s.t === 'hl' && !(hiddenSel && hiddenSel.has(s))) drawStroke(x, s);
+  for (const s of p.strokes) if (s.t === 'pen' && !(hiddenSel && hiddenSel.has(s))) drawStroke(x, s);
+}
+
+/** Ausgewähltes, das gerade verschoben wird (select.js): nicht in die Seite zeichnen */
+let hiddenSel = null;
+export function hideSel(set) {
+  hiddenSel = set;
 }
 
 /* ---------- Bilder ----------
@@ -76,7 +82,7 @@ function imgEl(im) {
 
 function drawImgs(x, p) {
   for (const im of p.imgs || []) {
-    if (im === hiddenImg) continue;
+    if (im === hiddenImg || (hiddenSel && hiddenSel.has(im))) continue;
     if (x.addImg) {
       x.addImg(im); // Vektor-Export (PDF)
       continue;
@@ -144,7 +150,7 @@ function drawTpl(x, t, gap) {
 const wid = (s, p) => Math.max(0, s.t === 'hl' ? s.w : s.w * (0.35 + p * 1.1));
 
 /** Grösste Breite, die ein Strich bei vollem Druck erreicht (für den Radierer). */
-const maxWid = (s) => Math.max(0, s.t === 'hl' ? s.w : s.w * 1.45);
+export const maxWid = (s) => Math.max(0, s.t === 'hl' ? s.w : s.w * 1.45);
 
 export function drawStroke(x, s) {
   const a = s.pts;
@@ -198,6 +204,12 @@ export function clearCaches() {
   cache = new WeakMap();
   imgCache = new WeakMap();
   hiddenImg = null;
+  hiddenSel = null;
+}
+
+/** Zwischengespeicherte Stiftform verwerfen (nach dem Verschieben eines Strichs) */
+export function forget(s) {
+  cache.delete(s);
 }
 
 function penPath(s) {

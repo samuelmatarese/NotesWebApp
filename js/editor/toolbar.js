@@ -11,6 +11,7 @@ import { layout } from './editor.js';
 import { addPage, delPage } from './pages.js';
 import { openColor, openSize, showSize } from './picker.js';
 import { placeSel, hasSel, deleteSel } from './images.js';
+import { placeBox } from './select.js';
 
 /** Schliesst das Menü (⋯) und die Popover für Farbe und Stärke */
 export const closeMenu = () => {
@@ -24,11 +25,14 @@ export function renderTools() {
   shp.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === pref.shape));
   // Bild-Werkzeug: Einfügen und Löschen statt Farben und Stärke
   const img = pref.tool === 'img';
+  const selT = pref.tool === 'sel';
   $('#imgs').hidden = !img;
   $('#imgDel').disabled = !hasSel();
-  $('#sizes').hidden = img;
+  $('#selBar').hidden = !selT;
+  $('#sizes').hidden = img || selT;
   placeSel();
-  if (img) {
+  placeBox();
+  if (img || selT) {
     $('#cols').hidden = true;
     return;
   }

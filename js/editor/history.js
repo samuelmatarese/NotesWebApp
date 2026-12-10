@@ -5,6 +5,8 @@
  *   { k:'er',    p, list:[[i,s]] } Striche radiert (mit ursprünglichem Index)
  *   { k:'tpl',   p, from, to }     Papier geändert
  *   { k:'gap',   p, from, to }     Linienabstand geändert (from fehlt bei älteren Seiten)
+ *   { k:'mv',    p, strokes, imgs, dx, dy }  Auswahl verschoben
+ *   { k:'delsel', p, strokes:[[i,s]], imgs:[[i,im]] }  Auswahl gelöscht (mit ursprünglichem Index)
  *   { k:'addpg', i, pg }           Seite eingefügt
  *   { k:'delpg', i, pg }           Seite gelöscht
  *   { k:'addimg', p, im }          Bild eingefügt
@@ -20,6 +22,7 @@ import { refresh } from './render.js';
 import { showPage } from './pages.js';
 import { renderTpl } from './toolbar.js';
 import { imgsChanged } from './images.js';
+import { moveItems, selChanged } from './select.js';
 
 let undo = [];
 let redo = [];
@@ -70,6 +73,20 @@ function apply(op, back) {
     Object.assign(op.im, back ? op.from : op.to);
     refresh(op.p);
     imgsChanged();
+  } else if (op.k === 'mv') {
+    moveItems(op.strokes, op.imgs, back ? -op.dx : op.dx, back ? -op.dy : op.dy);
+    refresh(op.p);
+  } else if (op.k === 'delsel') {
+    const imgs = op.p.imgs || (op.p.imgs = []);
+    if (back) {
+      for (const [i, s] of op.strokes) op.p.strokes.splice(Math.min(i, op.p.strokes.length), 0, s);
+      for (const [i, m] of op.imgs) imgs.splice(Math.min(i, imgs.length), 0, m);
+    } else {
+      for (const [, s] of op.strokes) op.p.strokes.includes(s) && op.p.strokes.splice(op.p.strokes.indexOf(s), 1);
+      for (const [, m] of op.imgs) imgs.includes(m) && imgs.splice(imgs.indexOf(m), 1);
+    }
+    refresh(op.p);
+    imgsChanged();
   } else if (op.k === 'gap') {
     if (back ? op.from : op.to) op.p.gap = back ? op.from : op.to;
     else delete op.p.gap;
@@ -87,6 +104,7 @@ function apply(op, back) {
   }
   // Seiten einfügen/löschen ändert nur die Reihenfolge (neue Seiten speichert dbPut ohnehin)
   dirty(op.p || null);
+  selChanged();
 }
 
 function doUndo() {
