@@ -291,9 +291,12 @@ export function flush() {
   return state.book ? dbPut(state.book) : Promise.resolve(true);
 }
 
+/** Anfrage um dauerhafte Speicherung (aus initStore); renderStorage() wartet darauf, bevor es persisted() abfragt */
+export let persisting = Promise.resolve();
+
 export function initStore() {
   try {
-    navigator.storage && navigator.storage.persist && navigator.storage.persist();
+    if (navigator.storage && navigator.storage.persist) persisting = navigator.storage.persist().catch(() => {});
   } catch {}
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => {

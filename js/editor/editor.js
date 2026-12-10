@@ -4,7 +4,7 @@ import { $, esc } from '../util.js';
 import { pref } from '../prefs.js';
 import { state, dirty, flush, loadPages, release } from '../store.js';
 import { dialog, toast } from '../ui.js';
-import { renderLib } from '../library.js';
+import { renderLib, renderStorage } from '../library.js';
 import { sc, inner, view } from './view.js';
 import { drawPage, clearCaches, dropImgs } from './render.js';
 import { placeSel, clearSel } from './images.js';
@@ -66,7 +66,10 @@ function closeBook() {
   const book = state.book;
   // Seiten erst freigeben, wenn sie sicher gespeichert sind; sonst bleiben sie im Speicher
   // und werden beim nächsten Öffnen erneut gespeichert
-  flush().then((ok) => ok && release(book));
+  flush().then((ok) => {
+    if (ok) release(book);
+    renderStorage(); // erst jetzt ist das Gespeicherte in der Belegung enthalten
+  });
   state.book = null;
   io.disconnect();
   inner.innerHTML = '';
