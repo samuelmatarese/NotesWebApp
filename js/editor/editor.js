@@ -48,7 +48,7 @@ export async function openBook(id) {
   }
   if (!state.books.includes(book) || state.book) return;
   state.book = book;
-  view.cur = 0;
+  view.cur = book.pages.length - 1; // ein Heft öffnet immer auf der letzten Seite
   resetHistory();
   $('#lib').hidden = true;
   $('#ed').hidden = false;
@@ -57,8 +57,8 @@ export async function openBook(id) {
   renderTools(); // zuerst: die Werkzeugleiste kann umbrechen und bestimmt die Höhe für die Seiten
   buildPages();
   sc.scrollTop = 0;
-  sc.scrollLeft = 0;
-  view.shown = 0;
+  sc.scrollLeft = pageLeft(view.cur);
+  view.shown = view.cur;
   updCur();
 }
 
