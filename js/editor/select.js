@@ -9,14 +9,15 @@
  * Erst beim Loslassen werden die Punkte verschoben (Undo-Operation `mv`).
  */
 import { PW, PH, SEL_KEEP } from '../config.js';
-import { $, canvasScale } from '../util.js';
-import { dialogOpen } from '../ui.js';
+import { $, canvasScale, uid } from '../util.js';
+import { dialogOpen, toast } from '../ui.js';
 import { pref } from '../prefs.js';
 import { state, dirty } from '../store.js';
 import { view } from './view.js';
 import { drawPage, refresh, paint, hideSel, forget, maxWid } from './render.js';
 import { push } from './history.js';
 import { renderTools, closeMenu } from './toolbar.js';
+import { visibleCenter } from './images.js';
 
 /** Aktuelle Auswahl: Seite, Striche, Bilder, umgebendes Rechteck (Seitenkoordinaten) */
 const sel = { p: null, strokes: [], imgs: [], box: null };
@@ -91,6 +92,8 @@ export function placeBox() {
   const ok = sel.box && pref.tool === 'sel' && state.book && state.book.pages.includes(sel.p);
   const d = ok && pageEl(sel.p);
   $('#selDel').disabled = !ok;
+  $('#selCopy').disabled = !ok;
+  $('#selPaste').disabled = !clip;
   if (!d) {
     if (sel.box && !ok) clear();
     frame.remove();
@@ -281,12 +284,80 @@ export function deleteBox() {
   dirty(p);
 }
 
+/* ---------- Kopieren und Einfügen ----------
+ * Die Zwischenablage gehört zur App (nicht zum System) und bleibt bis zum Neuladen erhalten,
+ * auch beim Wechsel der Seite oder des Hefts. Sie enthält Kopien, das Original kann sich danach ändern.
+ */
+let clip = null;
+
+const copyStroke = (s, dx = 0, dy = 0) => {
+  const pts = Float32Array.from(s.pts);
+  for (let i = 0; i < pts.length; i += 3) {
+    pts[i] += dx;
+    pts[i + 1] += dy;
+  }
+  return { t: s.t, c: s.c, w: s.w, pts };
+};
+const copyImg = (m, dx = 0, dy = 0) => ({ id: uid(), src: m.src, x: m.x + dx, y: m.y + dy, w: m.w, h: m.h });
+
+export function copyBox() {
+  if (!sel.box) return;
+  clip = { strokes: sel.strokes.map((s) => copyStroke(s)), imgs: sel.imgs.map((m) => copyImg(m)), box: { ...sel.box } };
+  placeBox();
+  toast('Kopiert');
+}
+
+/** Fügt die Zwischenablage mitten im sichtbaren Teil der aktuellen Seite ein und wählt sie aus */
+export function pasteClip() {
+  const d = clip && state.book && view.pageEls[view.cur];
+  if (!d) return;
+  const p = d._p;
+  const b = clip.box;
+  const c = visibleCenter(d);
+  // Mitte auf die Mitte des sichtbaren Bereichs, aber ganz auf der Seite (sofern sie passt)
+  let x = Math.min(PW - b.w, Math.max(0, c.x - b.w / 2));
+  let y = Math.min(PH - b.h, Math.max(0, c.y - b.h / 2));
+  // genau über dem Original: etwas versetzen, damit man die Kopie sieht
+  if (Math.abs(x - b.x) < 1 && Math.abs(y - b.y) < 1) {
+    x += 30;
+    y += 30;
+  }
+  const dx = x - b.x;
+  const dy = y - b.y;
+  const strokes = clip.strokes.map((s) => copyStroke(s, dx, dy));
+  const imgs = clip.imgs.map((m) => copyImg(m, dx, dy));
+  p.strokes.push(...strokes);
+  if (imgs.length) (p.imgs || (p.imgs = [])).push(...imgs);
+  push({ k: 'addsel', p, strokes, imgs });
+  refresh(p);
+  dirty(p);
+  sel.p = p;
+  sel.strokes = strokes;
+  sel.imgs = imgs;
+  sel.box = calcBox();
+  placeBox();
+  renderTools();
+}
+
 export function initSelect() {
   $('#selDel').onclick = deleteBox;
+  $('#selCopy').onclick = copyBox;
+  $('#selPaste').onclick = pasteClip;
   addEventListener('keydown', (e) => {
-    if (!sel.box || pref.tool !== 'sel' || !state.book || view.drawing) return;
+    if (pref.tool !== 'sel' || !state.book || view.drawing) return;
     if (e.target.closest && e.target.closest('input')) return;
     if (dialogOpen()) return;
+    const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (k === 'c' || k === 'x' || k === 'v')) {
+      // Einfügen ohne eigene Zwischenablage: dem System überlassen (z. B. ein kopiertes Bild)
+      if (k === 'v' ? !clip : !sel.box) return;
+      e.preventDefault();
+      if (k === 'v') return pasteClip();
+      copyBox();
+      if (k === 'x') deleteBox();
+      return;
+    }
+    if (!sel.box) return;
     if (e.key === 'Backspace' || e.key === 'Delete') {
       e.preventDefault();
       deleteBox();

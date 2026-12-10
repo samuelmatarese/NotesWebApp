@@ -210,7 +210,7 @@ async function prepare(file) {
 }
 
 /** Mitte des sichtbaren Teils einer Seite (Seitenkoordinaten) */
-function visibleCenter(d) {
+export function visibleCenter(d) {
   const r = d.getBoundingClientRect();
   const s = sc.getBoundingClientRect();
   const top = Math.max(r.top, s.top);

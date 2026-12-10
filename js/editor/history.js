@@ -6,6 +6,7 @@
  *   { k:'tpl',   p, from, to }     Papier geändert
  *   { k:'gap',   p, from, to }     Linienabstand geändert (from fehlt bei älteren Seiten)
  *   { k:'mv',    p, strokes, imgs, dx, dy }  Auswahl verschoben
+ *   { k:'addsel', p, strokes, imgs }  Kopie eingefügt
  *   { k:'delsel', p, strokes:[[i,s]], imgs:[[i,im]] }  Auswahl gelöscht (mit ursprünglichem Index)
  *   { k:'addpg', i, pg }           Seite eingefügt
  *   { k:'delpg', i, pg }           Seite gelöscht
@@ -76,6 +77,18 @@ function apply(op, back) {
   } else if (op.k === 'mv') {
     moveItems(op.strokes, op.imgs, back ? -op.dx : op.dx, back ? -op.dy : op.dy);
     refresh(op.p);
+  } else if (op.k === 'addsel') {
+    const imgs = op.p.imgs || (op.p.imgs = []);
+    if (back) {
+      // an Ort und Stelle entfernen (andere Stellen halten die Listen der Seite)
+      for (const s of op.strokes) op.p.strokes.includes(s) && op.p.strokes.splice(op.p.strokes.indexOf(s), 1);
+      for (const m of op.imgs) imgs.includes(m) && imgs.splice(imgs.indexOf(m), 1);
+    } else {
+      op.p.strokes.push(...op.strokes);
+      imgs.push(...op.imgs);
+    }
+    refresh(op.p);
+    imgsChanged();
   } else if (op.k === 'delsel') {
     const imgs = op.p.imgs || (op.p.imgs = []);
     if (back) {
