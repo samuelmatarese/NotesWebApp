@@ -1,5 +1,5 @@
 /* Eingabe (Apple Pencil, Maus, optional Finger) über Pointer Events */
-import { PW, PH, SHAPE_HOLD_MS, SHAPE_HOLD_TOL } from '../config.js';
+import { PW, PH, SHAPE_HOLD_MS, SHAPE_HOLD_TOL, SMOOTH_CATCH } from '../config.js';
 import { canvasScale } from '../util.js';
 import { pref } from '../prefs.js';
 import { dirty } from '../store.js';
@@ -142,6 +142,7 @@ function onDown(e) {
     // Zittern glätten: der Filter verarbeitet jeden Punkt des Strichs (auch die zu nahen)
     drawing.flt = makeFilter(pref.smooth);
     drawing.flt(pt.x, pt.y, e.timeStamp);
+    drawing.raw = pt;
     drawing.st = { t, c: pref.colors[t], w: pref.width[t], pts: [pt.x, pt.y, pt.p] };
     armHold(drawing, pt);
   }
@@ -165,6 +166,7 @@ function onMove(e) {
       const a = drawing.st.pts;
       const l = a.length;
       const [x, y] = drawing.flt(pt.x, pt.y, ev.timeStamp);
+      drawing.raw = pt;
       if (Math.hypot(x - a[l - 3], y - a[l - 2]) > 0.6) a.push(x, y, pt.p);
       else a[l - 1] = Math.max(a[l - 1], pt.p);
       armHold(drawing, pt);
@@ -187,6 +189,14 @@ function onUp(e) {
   clearTimeout(holdT);
   // Formen-Werkzeug: nur angetippt, ohne zu ziehen → nichts zeichnen
   if (shape && Math.hypot(shape.b[0] - shape.a[0], shape.b[1] - shape.a[1]) < 3) st = null;
+  // Glättung hinkt der Spitze nach: Strich bis zum letzten echten Punkt ergänzen (sonst werden kurze,
+  // schnelle Striche wie i-Punkte oder t-Querstriche zu kurz); kleine Lücken (Zittern) nicht, sonst Haken am Ende
+  const raw = drawing.raw;
+  if (st && raw && !drawing.snapped) {
+    const a = st.pts;
+    const l = a.length;
+    if (Math.hypot(raw.x - a[l - 3], raw.y - a[l - 2]) > SMOOTH_CATCH) a.push(raw.x, raw.y, raw.p);
+  }
   // fertiger Strich: Punkte kompakt ablegen (während des Zeichnens wächst ein normales Array)
   if (st) st = { ...st, pts: toPts(st.pts) };
   if (st) {

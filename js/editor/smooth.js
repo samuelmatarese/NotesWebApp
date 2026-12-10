@@ -12,7 +12,7 @@ const alpha = (fc, dt) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
  */
 export function makeFilter(level) {
   const cfg = SMOOTH[level];
-  if (!cfg) return (x, y) => [x, y];
+  if (!cfg || !Number.isFinite(cfg.min) || !Number.isFinite(cfg.beta)) return (x, y) => [x, y];
   let px, py, pt, vx = 0, vy = 0;
   return (x, y, t) => {
     if (px === undefined) {

@@ -36,7 +36,7 @@ try {
     if (['pen', 'hl', 'er', 'shape', 'img'].includes(saved.tool)) pref.tool = saved.tool;
     if (SHAPES.includes(saved.shape)) pref.shape = saved.shape;
     if (typeof saved.snap === 'boolean') pref.snap = saved.snap;
-    if (SMOOTH[saved.smooth] !== undefined) pref.smooth = saved.smooth;
+    if (Number.isInteger(saved.smooth) && SMOOTH[saved.smooth] !== undefined) pref.smooth = saved.smooth;
     if (typeof saved.finger === 'boolean') pref.finger = saved.finger;
     if (Number.isInteger(saved.zoom) && ZOOMS[saved.zoom] !== undefined) pref.zoom = saved.zoom;
     for (const t of ['pen', 'hl']) {
