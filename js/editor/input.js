@@ -10,6 +10,7 @@ import { closeMenu } from './toolbar.js';
 import { shapePts, recognize } from './shapes.js';
 import { imgDown, imgMove, imgUp, grabs } from './images.js';
 import { toPts } from '../model.js';
+import { makeFilter } from './smooth.js';
 
 // Eine gemeinsame Live-Canvas für den aktiven Strich
 const live = document.createElement('canvas');
@@ -138,6 +139,9 @@ function onDown(e) {
     drawing.shape = { kind: pref.shape, a: [pt.x, pt.y], b: [pt.x, pt.y] };
     drawing.st = { t: 'pen', c: pref.colors.pen, w: pref.width.pen, pts: shapePts(pref.shape, [pt.x, pt.y], [pt.x, pt.y]) };
   } else {
+    // Zittern glätten: der Filter verarbeitet jeden Punkt des Strichs (auch die zu nahen)
+    drawing.flt = makeFilter(pref.smooth);
+    drawing.flt(pt.x, pt.y, e.timeStamp);
     drawing.st = { t, c: pref.colors[t], w: pref.width[t], pts: [pt.x, pt.y, pt.p] };
     armHold(drawing, pt);
   }
@@ -160,7 +164,8 @@ function onMove(e) {
     else {
       const a = drawing.st.pts;
       const l = a.length;
-      if (Math.hypot(pt.x - a[l - 3], pt.y - a[l - 2]) > 0.6) a.push(pt.x, pt.y, pt.p);
+      const [x, y] = drawing.flt(pt.x, pt.y, ev.timeStamp);
+      if (Math.hypot(x - a[l - 3], y - a[l - 2]) > 0.6) a.push(x, y, pt.p);
       else a[l - 1] = Math.max(a[l - 1], pt.p);
       armHold(drawing, pt);
     }

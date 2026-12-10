@@ -50,6 +50,7 @@
 .ms{display:grid;gap:6px;padding:6px}
 .ms>span,.fl{font-size:13px;color:var(--mute);font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);padding:3px;border-radius:10px}
+.seg.s3{grid-template-columns:repeat(3,1fr)}
 .seg button,.seg span{display:grid;place-items:center;min-height:38px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink)}
 .seg .on,.seg input:checked+span{background:var(--bar);box-shadow:0 1px 3px rgb(0 0 0/.15);color:var(--acc);font-weight:600}
 .seg input{position:absolute;opacity:0;pointer-events:none}

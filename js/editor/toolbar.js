@@ -1,5 +1,5 @@
 /* Werkzeugleiste und Menü (⋯) */
-import { INK, HL, TPL, ZOOMS, SIZES } from '../config.js';
+import { INK, HL, TPL, ZOOMS, SIZES, SMOOTH_NAMES } from '../config.js';
 import { $ } from '../util.js';
 import { pref, savePref, inkTool } from '../prefs.js';
 import { state, dirty } from '../store.js';
@@ -62,6 +62,13 @@ export function renderTpl() {
   $('#tplSeg').innerHTML = Object.entries(TPL)
     .map(([k, t]) => `<button data-t="${k}" class="${p.tpl === k ? 'on' : ''}">${t}</button>`)
     .join('');
+}
+
+/** Stufen der Glättung im Menü */
+function renderSmooth() {
+  $('#smoothSeg').innerHTML = SMOOTH_NAMES.map(
+    (n, i) => `<button data-s="${i}" class="${pref.smooth === i ? 'on' : ''}">${n}</button>`,
+  ).join('');
 }
 
 function setZoom(step) {
@@ -131,6 +138,7 @@ export function initToolbar() {
       renderTpl();
       $('#finger').checked = pref.finger;
       $('#snap').checked = pref.snap;
+      renderSmooth();
     }
   };
   document.addEventListener('pointerdown', (e) => {
@@ -149,6 +157,13 @@ export function initToolbar() {
         ? 'Finger zeichnet jetzt – blättern mit ‹ › unten'
         : 'Finger blättert, nur der Stift zeichnet',
     );
+  };
+  $('#smoothSeg').onclick = (e) => {
+    const b = e.target.closest('button[data-s]');
+    if (!b) return;
+    pref.smooth = +b.dataset.s;
+    savePref();
+    renderSmooth();
   };
   $('#snap').onchange = (e) => {
     pref.snap = e.target.checked;

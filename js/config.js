@@ -14,6 +14,16 @@ export const MAX_PIXELS = 16e6;
 /** Abstand der Stützpunkte beim Glätten der Stiftstriche (in Seiteneinheiten) */
 export const SMOOTH_STEP = 2.5;
 
+/**
+ * Glättung der Stifteingabe gegen Zittern (smooth.js, Einstellung pref.smooth): pro Stufe
+ * `min` = Grenzfrequenz in Hz beim Stillstand, `beta` = Zuwachs pro Seiteneinheit/s Geschwindigkeit.
+ * Stufe 0 = aus, 1 = leicht, 2 = stark.
+ */
+export const SMOOTH = [null, { min: 3, beta: 0.02 }, { min: 2, beta: 0.01 }];
+export const SMOOTH_NAMES = ['Aus', 'Leicht', 'Stark'];
+/** Grenzfrequenz (Hz) für die geglättete Geschwindigkeit */
+export const SMOOTH_DCUT = 5;
+
 export const COVERS = ['#2f5bea', '#1f8a4c', '#d33a2c', '#e08a00', '#8a4fd6', '#2a3038'];
 export const INK = ['#1d1d1f', '#2f5bea', '#d33a2c', '#1f8a4c', '#8a4fd6', '#e08a00'];
 export const HL = ['#ffe14d', '#7cf0a0', '#ff8fc7', '#7cc8ff', '#ffb347'];
