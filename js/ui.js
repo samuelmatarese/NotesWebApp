@@ -14,9 +14,11 @@ export function toast(msg) {
 /**
  * Zeigt einen Dialog und liefert den `v`-Wert des gewählten Buttons
  * (bzw. 'cancel' bei Escape oder Klick daneben).
- * @param {{title:string, html?:string, buttons:{v:string,t:string,pri?:boolean,danger?:boolean}[]}} opts
+ * `init` wird nach dem Einsetzen von `html` aufgerufen; ein Textfeld mit `data-nofocus` bekommt
+ * nicht automatisch den Fokus (auf dem iPad sonst sofort die Tastatur).
+ * @param {{title:string, html?:string, buttons:{v:string,t:string,pri?:boolean,danger?:boolean}[], init?:Function}} opts
  */
-export function dialog({ title, html = '', buttons }) {
+export function dialog({ title, html = '', buttons, init }) {
   return new Promise((res) => {
     const s = $('#dlg');
     s.querySelector('h3').textContent = title;
@@ -26,10 +28,11 @@ export function dialog({ title, html = '', buttons }) {
       .map((x, i) => `<button data-i="${i}" class="${x.pri ? 'pri' : ''} ${x.danger ? 'dan' : ''}">${esc(x.t)}</button>`)
       .join('');
     s.hidden = false;
+    if (init) init(); // Ereignisse für Elemente im Inhalt
 
     const inp = s.querySelector('input[type=text]');
     setTimeout(() => {
-      if (inp) {
+      if (inp && !('nofocus' in inp.dataset)) {
         inp.focus();
         inp.select();
       } else b.lastElementChild.focus();
