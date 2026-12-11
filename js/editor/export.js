@@ -24,7 +24,7 @@ function exportJson() {
 }
 
 /**
- * Liest eine Seitenangabe wie «4-8» oder «1, 3, 5–7» (Seitennummern ab 1).
+ * Liest eine Seitenangabe wie «4-8» oder «1, 3, 5–7» (Seitennummern ab 1, «8-4» wie «4-8»).
  * Liefert die Indizes (ab 0) aufsteigend und ohne Doppelte, oder null, wenn die Angabe ungültig ist.
  */
 export function parsePages(str, n) {
@@ -34,9 +34,10 @@ export function parsePages(str, n) {
   for (const part of parts) {
     const m = /^(\d+)\s*(?:[-–—]\s*(\d+))?$/.exec(part);
     if (!m) return null;
-    const a = +m[1];
-    const b = m[2] === undefined ? a : +m[2];
-    if (a < 1 || b < a || b > n) return null;
+    let a = +m[1];
+    let b = m[2] === undefined ? a : +m[2];
+    if (b < a) [a, b] = [b, a]; // «8-4» = 4 bis 8
+    if (a < 1 || b > n) return null;
     for (let i = a; i <= b; i++) out.add(i - 1);
   }
   return [...out].sort((x, y) => x - y);
@@ -55,7 +56,7 @@ async function askPages(book) {
   <label><input type="radio" name="pq" value="1-${n}" ${val === `1-${n}` ? 'checked' : ''}><span>Alle (${n})</span></label>
   <label><input type="radio" name="pq" value="${cur}" ${val === String(cur) ? 'checked' : ''}><span>Diese (${cur})</span></label>
   <label><input type="radio" name="pq" value="" ${val !== `1-${n}` && val !== String(cur) ? 'checked' : ''}><span>Bereich</span></label></div></div>
-<label class="fl">Seiten, z. B. 4-8 oder 1, 3, 5-7<input id="pdfR" type="text" inputmode="numeric" autocomplete="off" value="${val}" data-nofocus></label>`,
+<label class="fl">Seiten, z. B. 4-8 oder 1, 3, 5-7<input id="pdfR" type="text" autocomplete="off" value="${val}" data-nofocus></label>`,
       buttons: [
         { v: 'cancel', t: 'Abbrechen' },
         { v: 'ok', t: 'Erstellen', pri: true },
