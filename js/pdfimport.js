@@ -14,9 +14,9 @@ const LIB = new URL('../vendor/pdfjs/', import.meta.url).href;
 let lib = null;
 function loadPdfJs() {
   if (!lib)
-    lib = import(LIB + 'pdf.min.mjs').then(
+    lib = import(LIB + 'pdf.min.js').then(
       (m) => {
-        m.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.min.mjs';
+        m.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.min.js';
         return m;
       },
       (e) => {
