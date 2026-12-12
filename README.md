@@ -13,6 +13,7 @@ manifest.webmanifest  Name, Farben, Icons für den Home-Bildschirm
 icons/                App-Icon (Quelle icon.svg, daraus die PNGs)
 fonts/                Schrift Figtree (SIL OFL)
 vendor/jspdf/         jsPDF 2.5.1 für den PDF-Export (MIT)
+vendor/pdfjs/         pdf.js 4.10.38 für den PDF-Import (Apache 2.0)
 css/
   fonts.css           Schrift lokal einbinden
   base.css            Farben, Grundlayout, Icons
@@ -29,6 +30,7 @@ js/                   ES-Module, direkt vom Browser geladen
   ui.js               toast() und dialog()
   files.js            Downloads, jsPDF nachladen
   library.js          Bibliothek
+  pdfimport.js        PDF importieren (Seiten als Hintergrund)
   editor/
     view.js           Gemeinsamer Zustand des Editors
     editor.js         Heft öffnen/schliessen, Seiten aufbauen, Layout & Zoom
@@ -62,6 +64,12 @@ Dann http://localhost:8000 öffnen. Prüfen wie in der Pipeline:
 ```bash
 node scripts/check.mjs
 ```
+
+## PDF importieren
+
+«PDF importieren» in der Bibliothek legt ein neues Heft an: Jede Seite des PDFs wird zum festen
+Hintergrund einer Heftseite, auf dem man schreiben und markieren kann. Der Hintergrund lässt sich
+nicht verschieben oder radieren und kommt beim PDF-Export mit.
 
 ## Sicherung
 

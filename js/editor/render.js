@@ -81,7 +81,9 @@ function imgEl(im) {
 }
 
 function drawImgs(x, p) {
-  for (const im of p.imgs || []) {
+  const a = p.imgs || [];
+  // Hintergründe (importiertes PDF) immer zuerst, unter allen anderen Bildern
+  for (const im of a.some((m) => m.bg) ? [...a.filter((m) => m.bg), ...a.filter((m) => !m.bg)] : a) {
     if (im === hiddenImg || (hiddenSel && hiddenSel.has(im))) continue;
     if (x.addImg) {
       x.addImg(im); // Vektor-Export (PDF)

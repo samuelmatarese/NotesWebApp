@@ -82,6 +82,7 @@ function imgAt(p, x, y) {
   const a = p.imgs || [];
   for (let i = a.length - 1; i >= 0; i--) {
     const m = a[i];
+    if (m.bg) continue; // Hintergrund aus einem PDF: fest
     if (x >= m.x && x <= m.x + m.w && y >= m.y && y <= m.y + m.h) return m;
   }
   return null;

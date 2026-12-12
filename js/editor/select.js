@@ -254,7 +254,7 @@ function select(p, a, b) {
     for (let i = 0; i < s.pts.length; i += 3) if (inBox(r, s.pts[i], s.pts[i + 1])) k++;
     return k > n / 2;
   });
-  const imgs = (p.imgs || []).filter((m) => inBox(r, m.x + m.w / 2, m.y + m.h / 2));
+  const imgs = (p.imgs || []).filter((m) => !m.bg && inBox(r, m.x + m.w / 2, m.y + m.h / 2));
   sel.p = p;
   sel.strokes = strokes;
   sel.imgs = imgs;
