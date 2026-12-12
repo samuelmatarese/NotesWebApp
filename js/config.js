@@ -72,6 +72,8 @@ export const PDF_IMG_QUALITY = 0.8;
 export const PDF_SIMPLIFY = 0.1;
 /** Neue Bilder höchstens so breit bzw. hoch (Anteil der Seite); kleinste Grösse beim Verkleinern (Seiteneinheiten) */
 export const IMG_FIT = 0.6;
+/** PDF-Import: ab so vielen Seiten wird vorher nachgefragt */
+export const PDF_IMPORT_ASK = 50;
 export const IMG_MIN = 40;
 
 /** Höchstens so viele eigene Farben pro Werkzeug (die älteste fällt weg) */

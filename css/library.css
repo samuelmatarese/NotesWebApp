@@ -24,3 +24,5 @@
 .note.sto{padding-bottom:0}
 .note.sto[hidden]{display:none}
 .note.sto.warn{color:var(--ink);font-weight:600}
+/* Hochformat: Titel allein in der ersten Zeile, damit die Buttons zusammen in einer Zeile stehen */
+@media (max-width:900px){.lh h1{flex-basis:100%}}

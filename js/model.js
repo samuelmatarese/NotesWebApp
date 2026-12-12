@@ -3,8 +3,8 @@
  * Heft: { id, title, color, tpl, updated,
  *         pages: [ { id, tpl, strokes: [ { t:'pen'|'hl', c, w, pts:[x,y,druck,…] } ],
  *                    gap?: Linienabstand (fehlt = früherer Abstand),
- *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h } ] } ] }
- * `imgs` fehlt bei älteren Seiten (= keine Bilder).
+ *                    imgs?: [ { id, src:'data:image/jpeg;base64,…', x, y, w, h, bg?: true } ] } ] }
+ * `imgs` fehlt bei älteren Seiten (= keine Bilder). `bg: true` = Hintergrund aus einem importierten PDF.
  * `pts` ist im Speicher und in IndexedDB ein Float32Array (4 statt 8 Byte pro Zahl, gemessen etwa ein Drittel des Speichers), in Sicherungen
  * ein normales Zahlen-Array (`toBackup`, gerundet). Ältere Seiten mit Arrays wandelt `loadPages()` um.
  *
@@ -87,7 +87,7 @@ function cleanBook(src, keepId) {
         .map((s) => ({ t: s.t, c: s.c, w: s.w, pts: toPts(s.pts) })),
       imgs: (Array.isArray(p && p.imgs) ? p.imgs : [])
         .filter(validImg)
-        .map((m) => ({ id: uid(), src: m.src, x: m.x, y: m.y, w: m.w, h: m.h })),
+        .map((m) => ({ id: uid(), src: m.src, x: m.x, y: m.y, w: m.w, h: m.h, ...(m.bg === true ? { bg: true } : {}) })),
     })),
   };
   if (!b.pages.length) b.pages.push(makePage(b.tpl));

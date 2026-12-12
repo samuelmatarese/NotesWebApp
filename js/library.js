@@ -5,6 +5,7 @@ import { state, persisting, dbPut, dbDel, flush, loadPages, release, pageCount, 
 import { dialog, toast } from './ui.js';
 import { makeBook, readBackup, toBackupAll } from './model.js';
 import { shareFile } from './files.js';
+import { pdfToPages } from './pdfimport.js';
 import { openBook } from './editor/editor.js';
 
 export function renderLib() {
@@ -249,6 +250,34 @@ async function importBackup(e) {
   toast(msg.join(', ') || 'Nichts zu laden');
 }
 
+/** PDF als neues Heft: jede PDF-Seite wird zum Hintergrund einer Heftseite */
+let importing = false;
+async function importPdf(e) {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || importing) return;
+  importing = true;
+  try {
+    const pages = await pdfToPages(f);
+    if (!pages) return;
+    const title = (f.name.replace(/\.pdf$/i, '').trim() || 'PDF').slice(0, 80);
+    const b = makeBook(title, COVERS[state.books.length % COVERS.length], 'blank');
+    b.pages = pages;
+    state.books.push(b);
+    if (await dbPut(b)) release(b);
+    renderLib();
+    toast(`Importiert: ${title} (${pages.length === 1 ? '1 Seite' : pages.length + ' Seiten'})`);
+  } catch (err) {
+    toast(
+      err && err.name === 'PasswordException'
+        ? 'Das PDF ist mit einem Passwort geschützt'
+        : 'Das PDF konnte nicht gelesen werden',
+    );
+  } finally {
+    importing = false;
+  }
+}
+
 export function initLibrary() {
   $('#grid').addEventListener('click', (e) => {
     const t = e.target.closest('button');
@@ -260,6 +289,8 @@ export function initLibrary() {
   $('#newBtn').onclick = newBook;
   $('#impBtn').onclick = () => $('#impFile').click();
   $('#impFile').onchange = importBackup;
+  $('#pdfBtn').onclick = () => $('#pdfFile').click();
+  $('#pdfFile').onchange = importPdf;
   $('#bakBtn').onclick = backupAll;
   $('#bakNow').onclick = backupAll;
   $('#bakLater').onclick = () => {
